@@ -10,6 +10,7 @@ import { OTP_SENDER } from './domain/ports/otp-sender.port';
 import { OTP_STORE } from './domain/ports/otp-store.port';
 import { ConsoleOtpSender } from './infrastructure/otp/console-otp.sender';
 import { DisabledOtpSender } from './infrastructure/otp/disabled-otp.sender';
+import { SmssakOtpSender } from './infrastructure/otp/smssak-otp.sender';
 import { TestOtpSender } from './infrastructure/otp/test-otp.sender';
 import { RedisOtpStore } from './infrastructure/redis/redis-otp.store';
 import { TokenService } from './infrastructure/token/token.service';
@@ -31,7 +32,16 @@ function otpSenderFactory(config: ConfigService) {
   if (transport === 'test') {
     return new TestOtpSender();
   }
-  return new DisabledOtpSender();
+  if (transport === 'smssak') {
+    return new SmssakOtpSender(config);
+  }
+  if (transport === 'disabled') {
+    return new DisabledOtpSender();
+  }
+  // Infobip is not selected on this tree — do not dual-send or silently switch.
+  throw new Error(
+    `Unknown or unsupported OTP_TRANSPORT=${transport} (supported: console|test|smssak|disabled)`,
+  );
 }
 
 @Module({
@@ -62,6 +72,7 @@ function otpSenderFactory(config: ConfigService) {
   ],
   exports: [
     AuthService,
+    OtpService,
     SessionService,
     TokenService,
     AuthSecurityLogger,

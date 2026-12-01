@@ -1,3 +1,5 @@
+import type { AuthAudience } from './auth-audience';
+
 export const OTP_PURPOSES = ['AUTHENTICATE'] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
 
@@ -23,6 +25,11 @@ export type OtpChallenge = {
   requestCount: number;
   channel: AuthChannel;
   purpose: OtpPurpose;
+  sendGeneration?: string;
+  /** When set, consume uses the provider verify API instead of local HMAC match. */
+  verificationMode?: 'smssak';
+  /** Audience bound at request time for external providers. */
+  audience?: AuthAudience | null;
 };
 
 export type DeviceMetadata = {

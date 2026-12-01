@@ -32,6 +32,13 @@ export interface OtpStorePort {
     channel: AuthChannel,
     identifierHash: string,
   ): Promise<void>;
+  /** Deletes only when challenge.sendGeneration still matches (definite send failure). */
+  deleteChallengeIfGeneration(
+    purpose: OtpPurpose,
+    channel: AuthChannel,
+    identifierHash: string,
+    sendGeneration: string,
+  ): Promise<boolean>;
   markCooldown(
     purpose: OtpPurpose,
     channel: AuthChannel,
