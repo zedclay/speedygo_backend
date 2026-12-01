@@ -1,0 +1,836 @@
+[
+  {
+    "id": "dropConstraint.product_images.product_images_product_id_key",
+    "label": "Drop constraint \"product_images_product_id_key\" on \"product_images\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "product_images_product_id_key",
+        "table": "product_images"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"product_images_product_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "product_images_product_id_key",
+          "public",
+          "\"public\".\"product_images\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"product_images_product_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"product_images\" DROP CONSTRAINT \"product_images_product_id_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"product_images_product_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "product_images_product_id_key",
+          "public",
+          "\"public\".\"product_images\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.addresses.recipient_name",
+    "label": "Add column \"recipient_name\" to \"addresses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "recipient_name",
+        "table": "addresses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"recipient_name\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "addresses",
+          "recipient_name"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"recipient_name\"",
+        "sql": "ALTER TABLE \"public\".\"addresses\" ADD COLUMN \"recipient_name\" character varying(100)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"recipient_name\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "addresses",
+          "recipient_name"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.addresses.recipient_phone",
+    "label": "Add column \"recipient_phone\" to \"addresses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "recipient_phone",
+        "table": "addresses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"recipient_phone\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "addresses",
+          "recipient_phone"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"recipient_phone\"",
+        "sql": "ALTER TABLE \"public\".\"addresses\" ADD COLUMN \"recipient_phone\" character varying(32)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"recipient_phone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "addresses",
+          "recipient_phone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.cart_items.note",
+    "label": "Add column \"note\" to \"cart_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "note",
+        "table": "cart_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"note\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cart_items",
+          "note"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"note\"",
+        "sql": "ALTER TABLE \"public\".\"cart_items\" ADD COLUMN \"note\" character varying(200)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"note\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cart_items",
+          "note"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.delivery_proofs.assignment_id",
+    "label": "Add column \"assignment_id\" to \"delivery_proofs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "assignment_id",
+        "table": "delivery_proofs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"assignment_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "assignment_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"assignment_id\"",
+        "sql": "ALTER TABLE \"public\".\"delivery_proofs\" ADD COLUMN \"assignment_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"assignment_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "assignment_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.delivery_proofs.assignment_version",
+    "label": "Add column \"assignment_version\" to \"delivery_proofs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "assignment_version",
+        "table": "delivery_proofs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"assignment_version\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "assignment_version"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"assignment_version\"",
+        "sql": "ALTER TABLE \"public\".\"delivery_proofs\" ADD COLUMN \"assignment_version\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"assignment_version\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "assignment_version"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.delivery_proofs.attempt_count",
+    "label": "Add column \"attempt_count\" to \"delivery_proofs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "attempt_count",
+        "table": "delivery_proofs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"attempt_count\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "attempt_count"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"attempt_count\"",
+        "sql": "ALTER TABLE \"public\".\"delivery_proofs\" ADD COLUMN \"attempt_count\" int4 DEFAULT 0"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"attempt_count\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "attempt_count"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.delivery_proofs.code_sealed",
+    "label": "Add column \"code_sealed\" to \"delivery_proofs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "code_sealed",
+        "table": "delivery_proofs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"code_sealed\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "code_sealed"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"code_sealed\"",
+        "sql": "ALTER TABLE \"public\".\"delivery_proofs\" ADD COLUMN \"code_sealed\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"code_sealed\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "code_sealed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.delivery_proofs.expires_at",
+    "label": "Add column \"expires_at\" to \"delivery_proofs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "expires_at",
+        "table": "delivery_proofs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"expires_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "expires_at"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"expires_at\"",
+        "sql": "ALTER TABLE \"public\".\"delivery_proofs\" ADD COLUMN \"expires_at\" timestamptz(6)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"expires_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "expires_at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.delivery_proofs.locked_until",
+    "label": "Add column \"locked_until\" to \"delivery_proofs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "locked_until",
+        "table": "delivery_proofs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"locked_until\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "locked_until"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"locked_until\"",
+        "sql": "ALTER TABLE \"public\".\"delivery_proofs\" ADD COLUMN \"locked_until\" timestamptz(6)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"locked_until\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "locked_until"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.delivery_proofs.max_attempts",
+    "label": "Add column \"max_attempts\" to \"delivery_proofs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "max_attempts",
+        "table": "delivery_proofs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"max_attempts\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "max_attempts"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"max_attempts\"",
+        "sql": "ALTER TABLE \"public\".\"delivery_proofs\" ADD COLUMN \"max_attempts\" int4 DEFAULT 5"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"max_attempts\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "max_attempts"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.delivery_proofs.status",
+    "label": "Add column \"status\" to \"delivery_proofs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "status",
+        "table": "delivery_proofs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"status\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "status"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"status\"",
+        "sql": "ALTER TABLE \"public\".\"delivery_proofs\" ADD COLUMN \"status\" character varying(64)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"status\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "delivery_proofs",
+          "status"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.order_delivery_address_snapshots.recipient_name",
+    "label": "Add column \"recipient_name\" to \"order_delivery_address_snapshots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "recipient_name",
+        "table": "order_delivery_address_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"recipient_name\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "order_delivery_address_snapshots",
+          "recipient_name"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"recipient_name\"",
+        "sql": "ALTER TABLE \"public\".\"order_delivery_address_snapshots\" ADD COLUMN \"recipient_name\" character varying(100)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"recipient_name\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "order_delivery_address_snapshots",
+          "recipient_name"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.order_delivery_address_snapshots.recipient_phone",
+    "label": "Add column \"recipient_phone\" to \"order_delivery_address_snapshots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "recipient_phone",
+        "table": "order_delivery_address_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"recipient_phone\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "order_delivery_address_snapshots",
+          "recipient_phone"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"recipient_phone\"",
+        "sql": "ALTER TABLE \"public\".\"order_delivery_address_snapshots\" ADD COLUMN \"recipient_phone\" character varying(32)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"recipient_phone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "order_delivery_address_snapshots",
+          "recipient_phone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.order_items.note_snapshot",
+    "label": "Add column \"note_snapshot\" to \"order_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "note_snapshot",
+        "table": "order_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"note_snapshot\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "order_items",
+          "note_snapshot"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"note_snapshot\"",
+        "sql": "ALTER TABLE \"public\".\"order_items\" ADD COLUMN \"note_snapshot\" character varying(200)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"note_snapshot\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "order_items",
+          "note_snapshot"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.product_images.is_cover",
+    "label": "Add column \"is_cover\" to \"product_images\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "is_cover",
+        "table": "product_images"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"is_cover\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "product_images",
+          "is_cover"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"is_cover\"",
+        "sql": "ALTER TABLE \"public\".\"product_images\" ADD COLUMN \"is_cover\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"is_cover\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "product_images",
+          "is_cover"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.product_images.sort_order",
+    "label": "Add column \"sort_order\" to \"product_images\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sort_order",
+        "table": "product_images"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sort_order\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "product_images",
+          "sort_order"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sort_order\"",
+        "sql": "ALTER TABLE \"public\".\"product_images\" ADD COLUMN \"sort_order\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sort_order\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "product_images",
+          "sort_order"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.product_images.product_images_sort_order_nonneg_eb4b5508",
+    "label": "Add check constraint \"product_images_sort_order_nonneg_eb4b5508\" on \"product_images\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "product_images_sort_order_nonneg_eb4b5508",
+        "table": "product_images"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"product_images_sort_order_nonneg_eb4b5508\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "product_images_sort_order_nonneg_eb4b5508",
+          "public",
+          "\"public\".\"product_images\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"product_images_sort_order_nonneg_eb4b5508\"",
+        "sql": "ALTER TABLE \"public\".\"product_images\" ADD CONSTRAINT \"product_images_sort_order_nonneg_eb4b5508\" CHECK (sort_order >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"product_images_sort_order_nonneg_eb4b5508\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "product_images_sort_order_nonneg_eb4b5508",
+          "public",
+          "\"public\".\"product_images\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.product_images.product_images_one_cover_per_product_5e319ddd",
+    "label": "Create index \"product_images_one_cover_per_product_5e319ddd\" on \"product_images\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "product_images_one_cover_per_product_5e319ddd",
+        "table": "product_images"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"product_images_one_cover_per_product_5e319ddd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"product_images_one_cover_per_product_5e319ddd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"product_images_one_cover_per_product_5e319ddd\"",
+        "sql": "CREATE UNIQUE INDEX \"product_images_one_cover_per_product_5e319ddd\" ON \"public\".\"product_images\" (\"product_id\") WHERE ((is_cover = true))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"product_images_one_cover_per_product_5e319ddd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"product_images_one_cover_per_product_5e319ddd\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.product_images.product_images_product_sort_a5aabb17",
+    "label": "Create index \"product_images_product_sort_a5aabb17\" on \"product_images\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "product_images_product_sort_a5aabb17",
+        "table": "product_images"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"product_images_product_sort_a5aabb17\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"product_images_product_sort_a5aabb17\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"product_images_product_sort_a5aabb17\"",
+        "sql": "CREATE INDEX \"product_images_product_sort_a5aabb17\" ON \"public\".\"product_images\" (\"product_id\", \"sort_order\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"product_images_product_sort_a5aabb17\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"product_images_product_sort_a5aabb17\""
+        ]
+      }
+    ]
+  }
+]
