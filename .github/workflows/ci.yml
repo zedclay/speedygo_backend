@@ -93,7 +93,7 @@ jobs:
         run: pnpm prisma:migrate -- --db "$DATABASE_URL"
       - name: Verify migrated marker matches contract
         run: pnpm prisma:verify
-      - name: Isolated db-specs (speedygo_test only; not FX)
+      - name: Isolated db-specs (speedygo_test only; FX opening-hours excluded)
         run: pnpm test:isolated-db
       - name: Isolated Redis queue probes
         env:
