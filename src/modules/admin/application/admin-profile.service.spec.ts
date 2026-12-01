@@ -9,7 +9,12 @@ describe('AdminProfileService', () => {
   function buildPrisma(opts: {
     profile?: { id: string; roleId: string; displayName: string } | null;
     role?: { id: string; name: string; active: boolean } | null;
+    preferredLocale?: string;
   }) {
+    const preferred = opts.preferredLocale ?? 'fr';
+    async function* localeRows() {
+      yield { preferred_locale: preferred };
+    }
     return {
       getDb: () => ({
         orm: {
@@ -26,6 +31,16 @@ describe('AdminProfileService', () => {
             },
           },
         },
+        raw: {
+          sql: () => ({
+            returnsRow: () => ({
+              build: () => ({}),
+            }),
+          }),
+        },
+        runtime: () => ({
+          query: () => localeRows(),
+        }),
       }),
     };
   }
@@ -69,6 +84,7 @@ describe('AdminProfileService', () => {
       buildPrisma({
         profile: { id: 'a1', roleId: 'r1', displayName: 'Ops' },
         role: { id: 'r1', name: 'ops', active: true },
+        preferredLocale: 'ar',
       }) as never,
       permissions as never,
     );
@@ -80,6 +96,7 @@ describe('AdminProfileService', () => {
       roleId: 'r1',
       roleName: 'ops',
       permissions: ['merchants.read'],
+      preferredLocale: 'ar',
     });
   });
 });

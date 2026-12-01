@@ -9,6 +9,7 @@ import { CodModule } from '../cod/cod.module';
 import { DeliveryPricingModule } from '../delivery-pricing/delivery-pricing.module';
 import { DriversModule } from '../drivers/drivers.module';
 import { FinancialLedgerModule } from '../financial-ledger/financial-ledger.module';
+import { MatchingModule } from '../matching/matching.module';
 import { MerchantsModule } from '../merchants/merchants.module';
 import { MerchantSettlementsModule } from '../merchant-settlements/merchant-settlements.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -20,16 +21,23 @@ import { AdminProductImageCommandsService } from './application/admin-product-im
 import { AdminProductImageController } from '../catalog/presentation/http/admin-product-image.controller';
 import { AdminAuditService } from './application/admin-audit.service';
 import { AdminCodCommandsService } from './application/admin-cod-commands.service';
+import { AdminCustomerCommandsService } from './application/admin-customer-commands.service';
 import { AdminDocumentAccessService } from './application/admin-document-access.service';
 import { AdminDriverCommandsService } from './application/admin-driver-commands.service';
 import { AdminMerchantCommandsService } from './application/admin-merchant-commands.service';
+import { AdminOrderCommandsService } from './application/admin-order-commands.service';
 import { AdminProfileService } from './application/admin-profile.service';
 import { AdminPromotionCommandsService } from './application/admin-promotion-commands.service';
 import { AdminRefundCommandsService } from './application/admin-refund-commands.service';
 import { AdminSettlementCommandsService } from './application/admin-settlement-commands.service';
 import { AdminDeliveryPricingRuleCommandsService } from '../delivery-pricing/application/admin-delivery-pricing-rule-commands.service';
 import { AdminDeliveryZoneCommandsService } from '../delivery-pricing/application/admin-delivery-zone-commands.service';
+import { AdminCustomerRepository } from './infrastructure/admin-customer.repository';
 import { AdminQueryRepository } from './infrastructure/admin-query.repository';
+import { AdminRbacService } from './application/admin-rbac.service';
+import { AdminRbacRepository } from './infrastructure/admin-rbac.repository';
+import { AdminAdminsController } from './presentation/http/controllers/admin-admins.controller';
+import { AdminRolesController } from './presentation/http/controllers/admin-roles.controller';
 import { AdminGuard } from './presentation/guards/admin.guard';
 import { AdminAuditController } from './presentation/http/controllers/admin-audit.controller';
 import { AdminCodController } from './presentation/http/controllers/admin-cod.controller';
@@ -53,6 +61,7 @@ import { AdminDeliveryZoneController } from '../delivery-pricing/presentation/ht
     MerchantsModule,
     DriversModule,
     TrackingModule,
+    MatchingModule,
     RefundsModule,
     CodModule,
     MerchantSettlementsModule,
@@ -64,6 +73,8 @@ import { AdminDeliveryZoneController } from '../delivery-pricing/presentation/ht
   ],
   controllers: [
     AdminMeController,
+    AdminAdminsController,
+    AdminRolesController,
     AdminMerchantController,
     AdminDriverController,
     AdminCustomerController,
@@ -85,7 +96,12 @@ import { AdminDeliveryZoneController } from '../delivery-pricing/presentation/ht
     AdminProfileService,
     AdminAuditService,
     AdminQueryRepository,
+    AdminCustomerRepository,
+    AdminCustomerCommandsService,
+    AdminRbacRepository,
+    AdminRbacService,
     AdminMerchantCommandsService,
+    AdminOrderCommandsService,
     AdminDriverCommandsService,
     AdminDocumentAccessService,
     AdminRefundCommandsService,
