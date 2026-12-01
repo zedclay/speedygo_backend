@@ -155,6 +155,11 @@ describe('DriverDeliveryService', () => {
       isAlreadyConfirmed: jest.fn().mockResolvedValue(false),
       verifyForConfirmPickup: jest.fn().mockResolvedValue('legacy'),
     };
+    const deliveryProofs = {
+      verifyForCompleteDelivery: jest.fn().mockResolvedValue('legacy'),
+      hasPendingProof: jest.fn().mockResolvedValue(false),
+      invalidateForDelivery: jest.fn().mockResolvedValue(undefined),
+    };
     service = new DriverDeliveryService(
       deliveries as never,
       drivers as never,
@@ -164,6 +169,7 @@ describe('DriverDeliveryService', () => {
       remuneration as never,
       notifications as never,
       pickupHandoffs as never,
+      deliveryProofs as never,
     );
   });
 

@@ -55,9 +55,15 @@ export class CustomerDiscoverablePromotionDto {
   @ApiProperty({
     enum: [CUSTOMER_PROMOTION_ELIGIBILITY_DISCOVERABLE],
     description:
-      'Available to discover. Not a guarantee that Checkout will apply the code to a cart.',
+      'Available to discover. Not a guarantee that Checkout will apply the code to a cart. Use `eligible` for truthful window status.',
   })
   eligibility!: typeof CUSTOMER_PROMOTION_ELIGIBILITY_DISCOVERABLE;
+
+  @ApiProperty({
+    description:
+      'True when the promotion window is currently open (active, startsAt ≤ now < endsAt, known discount kind). False for upcoming or expired promotions.',
+  })
+  eligible!: boolean;
 }
 
 export class CustomerDiscoverablePromotionListDto {

@@ -22,6 +22,8 @@ import { CUSTOMER_CATALOG_ERROR_CODES } from '../../domain/customer-catalog.erro
 import type { Response } from 'express';
 import { COMMERCE_VERTICAL_ERROR_CODES } from '../../domain/commerce-vertical.errors';
 import {
+  BranchDeliveryFeeQueryDto,
+  BranchDeliveryFeeResponseDto,
   CustomerCatalogProductListQueryDto,
   CustomerCatalogSearchQueryDto,
   CustomerCatalogSearchResponseDto,
@@ -113,6 +115,35 @@ export class CustomerCatalogController {
     return this.discovery.getStorefront(principal.accountId, branchId);
   }
 
+  /**
+   * C05 — Address-dependent delivery fee estimate for a single branch.
+   * Reuses active delivery-zone + pricing-rule logic from checkout preview.
+   * No cart, order, or reservation is created. Not a price guarantee.
+   */
+  @Get('branches/:branchId/delivery-fee')
+  @ApiOperation({
+    summary: 'Estimate delivery fee for a branch from a Customer address',
+    description:
+      'Authenticated CustomerProfile required. addressId must be owned by this Customer. Returns the active pricing-rule delivery fee for the zone covering that address at request time. No reservation — Checkout preview remains authoritative. Throws CHECKOUT_ADDRESS_NOT_FOUND (404) if the address is unknown or unowned; CHECKOUT_ADDRESS_OUTSIDE_ZONE (422) if no delivery zone covers the address; CHECKOUT_PRICING_RULE_NOT_FOUND (404) if no active pricing rule applies at this time.',
+  })
+  @ApiOkResponse({ type: BranchDeliveryFeeResponseDto })
+  @ApiResponse({
+    status: 404,
+    description: `${CUSTOMER_ERROR_CODES.CUSTOMER_PROFILE_NOT_FOUND} or CHECKOUT_ADDRESS_NOT_FOUND or CHECKOUT_PRICING_RULE_NOT_FOUND or ${CUSTOMER_CATALOG_ERROR_CODES.CUSTOMER_STOREFRONT_NOT_FOUND}`,
+  })
+  @ApiResponse({ status: 422, description: 'CHECKOUT_ADDRESS_OUTSIDE_ZONE or CHECKOUT_DELIVERY_ZONE_AMBIGUOUS' })
+  estimateBranchDeliveryFee(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('branchId', ParseUUIDPipe) branchId: string,
+    @Query() query: BranchDeliveryFeeQueryDto,
+  ) {
+    return this.discovery.estimateDeliveryFee(
+      principal.accountId,
+      branchId,
+      query.addressId,
+    );
+  }
+
   @Get('branches/:branchId/categories')
   @ApiOperation({
     summary: 'List active categories with orderable products for a storefront',
@@ -185,6 +216,31 @@ export class CustomerCatalogController {
       principal.accountId,
       branchId,
       productId,
+    );
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    return new StreamableFile(file.body);
+  }
+
+  @Get('branches/:branchId/products/:productId/images/:imageId')
+  @ApiOperation({
+    summary: 'Stream one product gallery image',
+    description:
+      'C09. Authenticated CustomerProfile and a visible orderable product required. imageId is an id from the product detail images[] paths. Unknown id returns CATALOG_PRODUCT_IMAGE_NOT_FOUND.',
+  })
+  async getProductGalleryImage(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('branchId', ParseUUIDPipe) branchId: string,
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('imageId', ParseUUIDPipe) imageId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.discovery.readProductGalleryImage(
+      principal.accountId,
+      branchId,
+      productId,
+      imageId,
     );
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('X-Content-Type-Options', 'nosniff');

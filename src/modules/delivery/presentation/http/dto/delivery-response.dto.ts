@@ -50,6 +50,22 @@ export class DeliveryDropoffResponseDto {
 
   @ApiProperty({ nullable: true, type: String })
   instructions!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'C02: optional delivery recipient frozen on OrderDeliveryAddressSnapshot (not Account.phone).',
+  })
+  recipientName!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'C02: optional delivery recipient phone frozen on OrderDeliveryAddressSnapshot (not Account.phone).',
+  })
+  recipientPhone!: string | null;
 }
 
 export class CustomerDeliveryResponseDto {

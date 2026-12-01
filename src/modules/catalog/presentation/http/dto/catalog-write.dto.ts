@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsInt,
   IsNotEmpty,
@@ -454,4 +457,17 @@ export class DuplicateCatalogProductDto {
   @IsNotEmpty()
   @MaxLength(CATALOG_NAME_MAX_LENGTH)
   name?: string;
+}
+
+export class ReorderProductImagesDto {
+  @ApiProperty({
+    type: [String],
+    description:
+      'Every gallery image id of the product exactly once, in the desired display order. First id becomes the cover.',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(32)
+  @IsUUID('all', { each: true })
+  imageIds!: string[];
 }

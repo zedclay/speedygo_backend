@@ -41,6 +41,34 @@ export class CustomerAddressResponseDto {
   @ApiProperty()
   isDefault!: boolean;
 
+  @ApiPropertyOptional({ nullable: true, type: String })
+  building!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, type: String })
+  floor!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, type: String })
+  entrance!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, type: String })
+  landmark!: string | null;
+
+  /** C02: delivery recipient name override. Null = use customer profile name. */
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Delivery recipient name. Null when unset.',
+  })
+  recipientName!: string | null;
+
+  /** C02: delivery recipient phone override. Never the Account auth phone. */
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Delivery recipient phone. Null when unset.',
+  })
+  recipientPhone!: string | null;
+
   @ApiProperty()
   createdAt!: string;
 

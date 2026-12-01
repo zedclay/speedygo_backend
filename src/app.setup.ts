@@ -29,6 +29,9 @@ export function configureApp(app: INestApplication): void {
     jwtAccessSecret: config.get<string>('auth.jwtAccessSecret', ''),
     otpHmacSecret: config.get<string>('auth.otpHmacSecret', ''),
     otpTransport: config.get<string>('auth.otpTransport', 'disabled'),
+    smssakProjectId: config.get<string>('auth.smssakProjectId', ''),
+    smssakApiKey: config.get<string>('auth.smssakApiKey', ''),
+    smssakApiKeyFile: config.get<string>('auth.smssakApiKeyFile', ''),
   });
   assertMatchingConfig({
     locationMaxAgeMs: config.get<number>('matching.locationMaxAgeMs', 45_000),
@@ -86,7 +89,13 @@ export function configureApp(app: INestApplication): void {
     locationMaxAgeMs: config.get<number>('matching.locationMaxAgeMs', 45_000),
   });
 
-  app.use(helmet());
+  // cross-origin: Admin Web / Flutter Web on another origin must be able to
+  // read JSON responses. Default helmet CORP `same-origin` blocks that.
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
   app.enableCors(createHttpCorsOptions());
   if (config.get<boolean>('auth.trustProxy')) {
     const http = app.getHttpAdapter();

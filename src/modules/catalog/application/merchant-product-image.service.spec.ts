@@ -18,6 +18,12 @@ describe('MerchantProductImageService', () => {
     deleteByProduct: jest.fn(),
     findByProduct: jest.fn(),
     findByObjectId: jest.fn(),
+    listGallery: jest.fn(),
+    appendGallery: jest.fn(),
+    removeGalleryImage: jest.fn(),
+    reorder: jest.fn(),
+    setCover: jest.fn(),
+    findByIdForProduct: jest.fn(),
   };
   const media = {
     uploadPending: jest.fn(),
@@ -176,5 +182,136 @@ describe('MerchantProductImageService', () => {
     );
     expect(media.deleteImage).toHaveBeenCalledWith(previousObject);
     expect(media.deleteImage).not.toHaveBeenCalledWith(nextObject);
+  });
+
+  describe('C09 gallery', () => {
+    const imgA = {
+      id: 'a1111111-1111-7111-8111-111111111111',
+      objectId: previousObject,
+      sortOrder: 0,
+      isCover: true,
+      contentType: 'image/png',
+      widthPx: 400,
+      heightPx: 400,
+    };
+    const imgB = {
+      ...imgA,
+      id: 'b2222222-2222-7222-8222-222222222222',
+      objectId: nextObject,
+      sortOrder: 1,
+      isCover: false,
+    };
+    const promoted = {
+      objectId: nextObject,
+      contentType: 'image/png',
+      byteSize: 12,
+      widthPx: 400,
+      heightPx: 400,
+    };
+
+    it('lists gallery with CATALOG_READ and returns ordered urls', async () => {
+      images.listGallery.mockResolvedValue([imgA, imgB]);
+      const view = await service.listGallery(
+        accountId,
+        merchantId,
+        branchA,
+        productA,
+      );
+      expect(access.requireCapability).toHaveBeenCalledWith(
+        accountId,
+        merchantId,
+        MERCHANT_CAPABILITIES.CATALOG_READ,
+      );
+      expect(view.images.map((i) => [i.sortOrder, i.isCover])).toEqual([
+        [0, true],
+        [1, false],
+      ]);
+      expect(view.images[1].customerUrl).toBe(
+        `/customer/branches/${branchA}/products/${productA}/images/${imgB.id}`,
+      );
+    });
+
+    it('appends with PRODUCT_MANAGE and cleans the object when the limit is hit', async () => {
+      media.promotePending.mockResolvedValue(promoted);
+      images.appendGallery.mockResolvedValue({ status: 'limit' });
+      images.findByObjectId.mockResolvedValue(null);
+      await expect(
+        service.addImage(
+          accountId,
+          merchantId,
+          branchA,
+          productA,
+          'sg-upload:v1:x',
+        ),
+      ).rejects.toMatchObject({ code: 'CATALOG_PRODUCT_IMAGE_LIMIT_REACHED' });
+      expect(media.deleteImage).toHaveBeenCalledTimes(1);
+      expect(media.deleteImage).toHaveBeenCalledWith(nextObject);
+    });
+
+    it('appends and returns the refreshed gallery', async () => {
+      media.promotePending.mockResolvedValue(promoted);
+      images.appendGallery.mockResolvedValue({
+        status: 'created',
+        image: imgB,
+      });
+      images.listGallery.mockResolvedValue([imgA, imgB]);
+      const view = await service.addImage(
+        accountId,
+        merchantId,
+        branchA,
+        productA,
+        'sg-upload:v1:x',
+      );
+      expect(view.images).toHaveLength(2);
+      expect(media.deleteImage).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid reorder and unknown cover/remove ids', async () => {
+      images.reorder.mockResolvedValue(null);
+      await expect(
+        service.reorderImages(accountId, merchantId, branchA, productA, [
+          imgA.id,
+        ]),
+      ).rejects.toMatchObject({ code: 'CATALOG_PRODUCT_IMAGE_ORDER_INVALID' });
+      images.setCover.mockResolvedValue(null);
+      await expect(
+        service.setCoverImage(
+          accountId,
+          merchantId,
+          branchA,
+          productA,
+          imgB.id,
+        ),
+      ).rejects.toMatchObject({ code: 'CATALOG_PRODUCT_IMAGE_NOT_FOUND' });
+      images.removeGalleryImage.mockResolvedValue(null);
+      await expect(
+        service.removeImage(accountId, merchantId, branchA, productA, imgB.id),
+      ).rejects.toMatchObject({ code: 'CATALOG_PRODUCT_IMAGE_NOT_FOUND' });
+    });
+
+    it('does not authorise other branch products', async () => {
+      await expect(
+        service.listGallery(
+          accountId,
+          merchantId,
+          'ffffffff-ffff-7fff-8fff-ffffffffffff',
+          productA,
+        ),
+      ).rejects.toMatchObject({ code: 'CATALOG_PRODUCT_NOT_FOUND' });
+    });
+
+    it('removes the object of a deleted gallery image when unreferenced', async () => {
+      images.removeGalleryImage.mockResolvedValue(imgB);
+      images.findByObjectId.mockResolvedValue(null);
+      images.listGallery.mockResolvedValue([imgA]);
+      await service.removeImage(
+        accountId,
+        merchantId,
+        branchA,
+        productA,
+        imgB.id,
+      );
+      expect(media.deleteImage).toHaveBeenCalledWith(nextObject);
+    });
   });
 });

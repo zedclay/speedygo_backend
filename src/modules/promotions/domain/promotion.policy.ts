@@ -273,7 +273,8 @@ export function isPromotionDiscoverable(
     return false;
   }
   try {
-    parsePromotionType(promotion.type);
+    const parsed = parsePromotionType(promotion.type);
+    requirePromotionValue(parsed.kind, promotion.value);
   } catch {
     return false;
   }
@@ -294,6 +295,7 @@ export function compareDiscoverablePromotions(
 
 export function toCustomerDiscoverablePromotion(
   promotion: PromotionRecord,
+  eligible: boolean,
 ): CustomerDiscoverablePromotion {
   const parsed = parsePromotionType(promotion.type);
   return {
@@ -305,6 +307,7 @@ export function toCustomerDiscoverablePromotion(
     endsAt: promotion.endsAt,
     customerLabel: promotion.customerLabel,
     eligibility: 'DISCOVERABLE',
+    eligible,
   };
 }
 

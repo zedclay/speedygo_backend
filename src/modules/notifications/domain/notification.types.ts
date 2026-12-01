@@ -68,6 +68,19 @@ export const NOTIFICATION_TYPE_DRIVER_EARNING_CREATED =
   'DRIVER_EARNING_CREATED';
 export const NOTIFICATION_TYPE_MERCHANT_ORDER_CREATED =
   'MERCHANT_ORDER_CREATED';
+/**
+ * M05 — Merchant account verification status changed (approved / rejected /
+ * suspended / reinstated). Emitted by MerchantService on status transitions.
+ * sourceId = merchantId.
+ */
+export const NOTIFICATION_TYPE_MERCHANT_ACCOUNT_STATUS_CHANGED =
+  'MERCHANT_ACCOUNT_STATUS_CHANGED';
+/**
+ * M05 — Support ticket updated (new agent message, ticket closed, etc.).
+ * sourceId = ticketId.
+ */
+export const NOTIFICATION_TYPE_SUPPORT_TICKET_UPDATED =
+  'SUPPORT_TICKET_UPDATED';
 
 export const NOTIFICATION_TYPES_V1 = [
   NOTIFICATION_TYPE_ORDER_ACCEPTED,
@@ -82,6 +95,8 @@ export const NOTIFICATION_TYPES_V1 = [
   NOTIFICATION_TYPE_SETTLEMENT_FINALIZED,
   NOTIFICATION_TYPE_DRIVER_EARNING_CREATED,
   NOTIFICATION_TYPE_MERCHANT_ORDER_CREATED,
+  NOTIFICATION_TYPE_MERCHANT_ACCOUNT_STATUS_CHANGED,
+  NOTIFICATION_TYPE_SUPPORT_TICKET_UPDATED,
 ] as const;
 
 export type NotificationTypeV1 = (typeof NOTIFICATION_TYPES_V1)[number];
@@ -89,6 +104,8 @@ export type NotificationTypeV1 = (typeof NOTIFICATION_TYPES_V1)[number];
 /** Types that attempt native Push when a provider is configured. */
 export const NOTIFICATION_PUSH_ENABLED_TYPES: readonly NotificationTypeV1[] = [
   NOTIFICATION_TYPE_MERCHANT_ORDER_CREATED,
+  NOTIFICATION_TYPE_MERCHANT_ACCOUNT_STATUS_CHANGED,
+  NOTIFICATION_TYPE_SUPPORT_TICKET_UPDATED,
 ];
 
 export const NOTIFICATION_LIST_DEFAULT_LIMIT = 20;

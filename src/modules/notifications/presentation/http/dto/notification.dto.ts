@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsArray,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -14,7 +16,22 @@ import {
   NOTIFICATION_LIST_DEFAULT_LIMIT,
   NOTIFICATION_LIST_MAX_LIMIT,
   NOTIFICATION_LIST_MAX_OFFSET,
+  NOTIFICATION_TYPES_V1,
+  type NotificationTypeV1,
 } from '../../../domain/notification.types';
+
+function parseTypeFilter(value: unknown): string[] | undefined {
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+  if (Array.isArray(value)) {
+    return value.map(String);
+  }
+  if (typeof value === 'string') {
+    return value.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  return undefined;
+}
 
 export class ListNotificationsQueryDto {
   @ApiPropertyOptional({
@@ -40,6 +57,18 @@ export class ListNotificationsQueryDto {
   @Min(0)
   @Max(NOTIFICATION_LIST_MAX_OFFSET)
   offset?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Comma-separated list of notification types to include. Omit or empty = all types. Valid values: ' +
+      NOTIFICATION_TYPES_V1.join(', '),
+    example: 'MERCHANT_ACCOUNT_STATUS_CHANGED,SUPPORT_TICKET_UPDATED',
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseTypeFilter(value))
+  @IsArray()
+  @IsIn([...NOTIFICATION_TYPES_V1], { each: true })
+  typeFilter?: NotificationTypeV1[];
 }
 
 export class RegisterDeviceTokenDto {

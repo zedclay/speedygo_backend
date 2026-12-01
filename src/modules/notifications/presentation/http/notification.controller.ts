@@ -42,7 +42,7 @@ export class NotificationController {
   @ApiOperation({
     summary: 'List in-app notifications for the authenticated Account',
     description:
-      'Account-scoped inbox. Newest first. Paginated. No cross-Account access. System-generated only — no public create.',
+      'Account-scoped inbox. Newest first. Paginated. No cross-Account access. System-generated only — no public create. Optional typeFilter (comma-separated) restricts results to specific notification types.',
   })
   @ApiOkResponse({ type: NotificationListResponseDto })
   list(
@@ -52,6 +52,7 @@ export class NotificationController {
     return this.notifications.listForAccount(principal.accountId, {
       limit: query.limit,
       offset: query.offset,
+      typeFilter: query.typeFilter,
     });
   }
 

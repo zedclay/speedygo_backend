@@ -95,11 +95,19 @@ export class CartService {
       if (lockedCart.merchantBranchId !== snapshot.merchantBranchId) {
         throw cartBranchMismatch();
       }
+      // C10: normalize note — empty/whitespace → null.
+      const noteNormalized =
+        input.note && input.note.trim().length > 0
+          ? input.note.trim()
+          : null;
       const items = await this.carts.listItems(lockedCart.id, tx);
+      // C10: two lines with the same product+options but different notes are
+      // kept as separate cart lines (must not silently merge).
       const existing = items.find(
         (item) =>
           item.productId === input.productId &&
-          optionSetsEqual(item.optionIds, selectedIds),
+          optionSetsEqual(item.optionIds, selectedIds) &&
+          item.note === noteNormalized,
       );
       if (existing) {
         const nextQuantity = existing.quantity + input.quantity;
@@ -121,6 +129,7 @@ export class CartService {
             productId: snapshot.productId,
             quantity: input.quantity,
             unitPriceMinor,
+            note: noteNormalized,
           },
           tx,
         );
@@ -149,6 +158,13 @@ export class CartService {
         throw cartItemNotFound();
       }
       const snapshot = await this.carts.loadProductSnapshot(item.productId, tx);
+      // C10: normalize note when provided.
+      const noteUpdate =
+        input.note === undefined
+          ? undefined
+          : input.note && input.note.trim().length > 0
+            ? input.note.trim()
+            : null;
       if (input.optionIds !== undefined) {
         if (!snapshot) {
           throw cartProductNotAvailable();
@@ -168,6 +184,7 @@ export class CartService {
           input.quantity,
           snapshot.livePriceMinor + additionalPriceMinor,
           tx,
+          noteUpdate,
         );
       } else {
         const unitPriceMinor = this.lastValidatedUnitPrice(item, snapshot);
@@ -176,6 +193,7 @@ export class CartService {
           input.quantity,
           unitPriceMinor,
           tx,
+          noteUpdate,
         );
       }
       return this.toCartView(cart, tx);
@@ -358,6 +376,7 @@ export class CartService {
       lineSubtotalMinor: moneyMinorToDecimalString(lineSubtotalMinor),
       storedUnitPriceMinor: moneyMinorToDecimalString(item.unitPriceMinor),
       itemAvailable: offerable,
+      note: item.note,
       selectedOptions: selectedOptions.map((option) => ({
         ...option,
         additionalPriceMinor: moneyMinorToDecimalString(

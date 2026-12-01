@@ -292,12 +292,12 @@ export class CatalogService {
       MERCHANT_CAPABILITIES.PRODUCT_MANAGE,
     );
     const product = await this.requireOwnedProduct(merchantId, productId);
-    const image = await this.productImages.findByProduct(product.id);
+    const galleryImages = await this.productImages.findAllByProduct(product.id);
     const deleted = await this.catalog.deleteProduct(product.id);
     if (!deleted) {
       throw catalogProductNotFound();
     }
-    if (image) {
+    for (const image of galleryImages) {
       await this.merchantProductImages.deleteUnreferencedImage(image.objectId);
     }
     return { deleted: true };

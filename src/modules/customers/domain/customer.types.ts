@@ -15,6 +15,14 @@ export type AddressRecord = {
   latitude: number;
   longitude: number;
   isDefault: boolean;
+  building: string | null;
+  floor: string | null;
+  entrance: string | null;
+  landmark: string | null;
+  /** C02: optional delivery recipient name (not the account holder name). */
+  recipientName: string | null;
+  /** C02: optional delivery recipient phone. Never the Account auth phone. */
+  recipientPhone: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -34,6 +42,14 @@ export type CreateAddressInput = {
   addressText: string;
   latitude: number;
   longitude: number;
+  building?: string | null;
+  floor?: string | null;
+  entrance?: string | null;
+  landmark?: string | null;
+  /** C02: optional. Null or absent = no recipient override. */
+  recipientName?: string | null;
+  /** C02: optional. Null or absent = no recipient phone override. */
+  recipientPhone?: string | null;
 };
 
 export type UpdateAddressInput = {
@@ -41,6 +57,15 @@ export type UpdateAddressInput = {
   addressText?: string;
   latitude?: number;
   longitude?: number;
+  /** undefined = do not change; null = clear; string = set. */
+  building?: string | null;
+  floor?: string | null;
+  entrance?: string | null;
+  landmark?: string | null;
+  /** C02: undefined = do not change; null = clear; string = set. */
+  recipientName?: string | null;
+  /** C02: undefined = do not change; null = clear; string = set. */
+  recipientPhone?: string | null;
 };
 
 export type CustomerProfileView = {
@@ -58,6 +83,12 @@ export type CustomerAddressView = {
   latitude: number;
   longitude: number;
   isDefault: boolean;
+  building: string | null;
+  floor: string | null;
+  entrance: string | null;
+  landmark: string | null;
+  recipientName: string | null;
+  recipientPhone: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -101,6 +132,12 @@ export function toAddressView(address: AddressRecord): CustomerAddressView {
     latitude: address.latitude,
     longitude: address.longitude,
     isDefault: address.isDefault,
+    building: address.building,
+    floor: address.floor,
+    entrance: address.entrance,
+    landmark: address.landmark,
+    recipientName: address.recipientName,
+    recipientPhone: address.recipientPhone,
     createdAt: address.createdAt,
     updatedAt: address.updatedAt,
   };

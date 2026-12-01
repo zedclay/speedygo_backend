@@ -279,3 +279,33 @@ export function copyMerchantOrderCreated(publicReference: string): {
     body: `Une nouvelle commande ${publicReference} nécessite votre attention.`,
   };
 }
+
+/** M05 — Merchant account verification status changed. */
+export function copyMerchantAccountStatusChanged(newStatus: string): {
+  title: string;
+  body: string;
+} {
+  return {
+    title: 'Statut du compte mis à jour',
+    body: `Le statut de votre compte marchand a changé : ${newStatus}. Ouvrez l'application pour plus de détails.`,
+  };
+}
+
+/** M05 — Support ticket updated (new message / closed). */
+export function copySupportTicketUpdated(
+  updateKind: 'MESSAGE' | 'CLOSED' | string,
+): {
+  title: string;
+  body: string;
+} {
+  if (updateKind === 'CLOSED') {
+    return {
+      title: 'Ticket de support fermé',
+      body: 'Votre ticket de support a été résolu et fermé.',
+    };
+  }
+  return {
+    title: 'Réponse à votre ticket de support',
+    body: `Un agent a répondu à votre ticket de support. Ouvrez l'application pour lire la réponse.`,
+  };
+}

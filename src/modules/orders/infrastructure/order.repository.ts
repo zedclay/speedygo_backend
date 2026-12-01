@@ -106,6 +106,12 @@ export class OrderRepository {
       addressText: row.addressText,
       latitude: parseCoordinate(row.latitude),
       longitude: parseCoordinate(row.longitude),
+      building: row.building ?? null,
+      floor: row.floor ?? null,
+      entrance: row.entrance ?? null,
+      landmark: row.landmark ?? null,
+      recipientName: row.recipientName ?? null,
+      recipientPhone: row.recipientPhone ?? null,
     };
   }
 
@@ -194,6 +200,22 @@ export class OrderRepository {
       latitude: pgNumeric<9, 6>(input.address.latitude, 6),
       longitude: pgNumeric<9, 6>(input.address.longitude, 6),
       instructions: null,
+      building: input.address.building
+        ? pgVarchar<64>(input.address.building)
+        : null,
+      floor: input.address.floor ? pgVarchar<32>(input.address.floor) : null,
+      entrance: input.address.entrance
+        ? pgVarchar<64>(input.address.entrance)
+        : null,
+      landmark: input.address.landmark
+        ? pgVarchar<128>(input.address.landmark)
+        : null,
+      recipientName: input.address.recipientName
+        ? pgVarchar<100>(input.address.recipientName)
+        : null,
+      recipientPhone: input.address.recipientPhone
+        ? pgVarchar<32>(input.address.recipientPhone)
+        : null,
     });
     for (const line of input.lines) {
       const orderItemId = createUuidV7();
@@ -205,6 +227,10 @@ export class OrderRepository {
         quantity: line.quantity,
         unitPriceMinor: pgBigInt(line.unitPriceMinor),
         lineTotalMinor: pgBigInt(line.lineTotalMinor),
+        // C10: persist kitchen note snapshot; null when no note.
+        noteSnapshot: line.noteSnapshot
+          ? pgVarchar<200>(line.noteSnapshot)
+          : null,
       });
       for (const option of line.options) {
         await orm(client).OrderItemOption.create({
@@ -345,6 +371,8 @@ export class OrderRepository {
       quantity: row.quantity,
       unitPriceMinor: moneyMinorToDecimalString(row.unitPriceMinor),
       lineTotalMinor: moneyMinorToDecimalString(row.lineTotalMinor),
+      // C10: kitchen note captured at order creation.
+      noteSnapshot: (row as unknown as Record<string, unknown>).noteSnapshot as string | null ?? null,
       options: optionsByItem.get(row.id) ?? [],
     }));
     return {
@@ -356,6 +384,12 @@ export class OrderRepository {
         latitude: parseCoordinate(address.latitude),
         longitude: parseCoordinate(address.longitude),
         instructions: address.instructions,
+        building: address.building ?? null,
+        floor: address.floor ?? null,
+        entrance: address.entrance ?? null,
+        landmark: address.landmark ?? null,
+        recipientName: address.recipientName ?? null,
+        recipientPhone: address.recipientPhone ?? null,
       },
     };
   }
@@ -1045,6 +1079,8 @@ export class OrderRepository {
       quantity: row.quantity,
       unitPriceMinor: moneyMinorToDecimalString(row.unitPriceMinor),
       lineTotalMinor: moneyMinorToDecimalString(row.lineTotalMinor),
+      // C10: kitchen note captured at order creation.
+      noteSnapshot: (row as unknown as Record<string, unknown>).noteSnapshot as string | null ?? null,
       options: optionsByItem.get(row.id) ?? [],
     }));
     const statusHistory: MerchantOrderStatusEventView[] = eventRows.map(
@@ -1064,6 +1100,12 @@ export class OrderRepository {
         latitude: parseCoordinate(address.latitude),
         longitude: parseCoordinate(address.longitude),
         instructions: address.instructions,
+        building: address.building ?? null,
+        floor: address.floor ?? null,
+        entrance: address.entrance ?? null,
+        landmark: address.landmark ?? null,
+        recipientName: address.recipientName ?? null,
+        recipientPhone: address.recipientPhone ?? null,
       },
       statusHistory,
       cancellation: cancellation

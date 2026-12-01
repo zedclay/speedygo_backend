@@ -422,6 +422,8 @@ export class DeliveryRepository {
         latitude: parseCoordinate(address.latitude),
         longitude: parseCoordinate(address.longitude),
         instructions: address.instructions,
+        recipientName: address.recipientName ?? null,
+        recipientPhone: address.recipientPhone ?? null,
       },
       deliveryFeeMinor: financial
         ? moneyMinorToDecimalString(financial.customerDeliveryFeeMinor)

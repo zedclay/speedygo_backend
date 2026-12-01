@@ -92,6 +92,15 @@ export class CustomerStorefrontListQueryDto extends CustomerCatalogPaginationQue
   @Transform(({ value }) => toOptionalBoolean(value))
   @IsBoolean()
   openNow?: boolean;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Owned Customer address id. When set, storefronts include an address-dependent delivery fee hint computed from active pricing rules at request time.',
+  })
+  @IsOptional()
+  @IsUUID()
+  addressId?: string;
 }
 
 export class CustomerCommerceVerticalResponseDto {
@@ -193,6 +202,16 @@ export class CustomerStorefrontResponseDto {
       'ISO timestamptz of next open when closed; null when open/unconfigured',
   })
   nextOpenAt!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description:
+      'Estimated delivery fee for the selected address, in integer minor units as an exact decimal string. Omitted when no addressId query was supplied.',
+    pattern: MONEY_MINOR_NONNEGATIVE_DECIMAL_STRING_PATTERN,
+    example: '500',
+  })
+  estimatedDeliveryFeeMinor?: string | null;
 }
 
 export class CustomerStorefrontOpeningIntervalDto {
@@ -296,6 +315,19 @@ export class CustomerProductResponseDto {
       'Authenticated Customer image path `/customer/branches/:branchId/products/:productId/image`, or null when unbound. Never a storage key or branch cover.',
   })
   imageUrl!: string | null;
+
+  /**
+   * C09: ordered gallery of all image paths for this product.
+   * Cover is first. Empty array when no images bound.
+   * In list responses, equals [imageUrl] when imageUrl is non-null, otherwise [].
+   * In detail responses, includes cover + all extra gallery images in sortOrder.
+   */
+  @ApiProperty({
+    type: [String],
+    description:
+      'Ordered gallery paths. Each element is an authenticated Customer path. Empty when no images are bound.',
+  })
+  images!: string[];
 }
 
 export class CustomerProductListResponseDto {
@@ -398,4 +430,26 @@ export class CustomerCatalogSearchResponseDto {
 
   @ApiProperty()
   total!: number;
+}
+
+/** C05 — address-dependent delivery fee quote for a single branch. */
+export class BranchDeliveryFeeQueryDto {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'Authenticated Customer address id. Must be owned by this Customer Profile.',
+  })
+  @IsUUID()
+  addressId!: string;
+}
+
+export class BranchDeliveryFeeResponseDto {
+  @ApiProperty({
+    type: String,
+    description:
+      'Estimated delivery fee for this branch from the given address, in integer minor units as an exact decimal string. Computed from active pricing rules at request time — not a reservation or guarantee.',
+    pattern: MONEY_MINOR_NONNEGATIVE_DECIMAL_STRING_PATTERN,
+    example: '500',
+  })
+  estimatedDeliveryFeeMinor!: string;
 }

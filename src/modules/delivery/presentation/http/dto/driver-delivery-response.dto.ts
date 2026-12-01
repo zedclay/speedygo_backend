@@ -33,6 +33,12 @@ export class DriverCurrentDeliveryResponseDto {
 
   @ApiPropertyOptional({ nullable: true, type: String })
   deliveredAt!: string | null;
+
+  @ApiProperty({
+    description:
+      'CU036: true when a pending Customer receipt PIN is required for complete-delivery',
+  })
+  deliveryProofRequired!: boolean;
 }
 
 export class CurrentDriverDeliveryResponseDto {

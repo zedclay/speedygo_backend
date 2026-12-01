@@ -24,6 +24,9 @@ export const CORS_ALLOWED_REQUEST_HEADERS = [
   'Authorization',
   'Content-Type',
   'Accept',
+  // Admin Web (and other SpeedyGo browser clients) send these on every API call.
+  'X-SpeedyGo-App',
+  'X-SpeedyGo-Money-Contract',
 ] as const;
 
 /** Admin document downloads expose Content-Disposition to browser clients. */

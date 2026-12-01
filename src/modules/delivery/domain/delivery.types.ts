@@ -18,6 +18,10 @@ export type DeliveryDropoffView = {
   latitude: number;
   longitude: number;
   instructions: string | null;
+  /** C02: frozen OrderDeliveryAddressSnapshot recipient (not Account.phone). */
+  recipientName: string | null;
+  /** C02: frozen OrderDeliveryAddressSnapshot recipient phone. */
+  recipientPhone: string | null;
 };
 
 export type DeliveryDetailView = {

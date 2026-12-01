@@ -185,13 +185,13 @@ export class OrderService {
         ) {
           throw orderCartNotReady();
         }
-        lines.push(
-          priceOrderLine({
-            snapshot,
-            quantity: item.quantity,
-            selectedOptionIds: item.optionIds,
-          }),
-        );
+        // C10: carry the kitchen note from CartItem into the order line snapshot.
+        const pricedLine = priceOrderLine({
+          snapshot,
+          quantity: item.quantity,
+          selectedOptionIds: item.optionIds,
+        });
+        lines.push({ ...pricedLine, noteSnapshot: item.note ?? null });
       }
 
       const address = await this.orders.lockAddress(

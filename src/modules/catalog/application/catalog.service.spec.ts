@@ -396,6 +396,7 @@ describe('Catalog foundation services', () => {
       merchants as never,
       {
         findByProduct: jest.fn().mockResolvedValue(null),
+        findAllByProduct: jest.fn().mockResolvedValue([]),
         findProductIdsWithImages: jest
           .fn()
           .mockImplementation(async (ids: string[]) => new Set<string>()),

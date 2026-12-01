@@ -18,6 +18,8 @@ export type CartItemRecord = {
   quantity: number;
   unitPriceMinor: number;
   optionIds: string[];
+  /** C10: kitchen/item note. Null = no note. Not delivery instructions. */
+  note: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -68,6 +70,8 @@ export type CartItemView = {
   lineSubtotalMinor: string;
   storedUnitPriceMinor: string;
   itemAvailable: boolean;
+  /** C10: kitchen/item note or null. */
+  note: string | null;
   selectedOptions: Array<{
     optionId: string;
     name: string | null;
@@ -100,9 +104,13 @@ export type AddCartItemInput = {
   productId: string;
   quantity: number;
   optionIds: string[];
+  /** C10: optional kitchen/item note. Null or absent = no note. */
+  note?: string | null;
 };
 
 export type UpdateCartItemInput = {
   quantity: number;
   optionIds?: string[];
+  /** C10: undefined = do not change; null = clear; string = set. */
+  note?: string | null;
 };

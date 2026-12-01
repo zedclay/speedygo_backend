@@ -9,6 +9,7 @@ import {
   buildPromotionDecision,
   compareDiscoverablePromotions,
   isPromotionDiscoverable,
+  isPromotionWindowEffective,
   normalizeCustomerLabel,
   normalizePromotionCode,
   parsePromotionType,
@@ -136,7 +137,13 @@ export class PromotionService {
 
   /**
    * Authenticated Customer discovery. Does not lock, redeem, or reserve usage.
-   * Discoverable ≠ cart-eligible; Checkout remains authority.
+   * Returns all customer-discoverable active promotions — including those with
+   * upcoming (window not yet started) or expired (window closed) windows —
+   * with a truthful `eligible` boolean on each item. Ordering:
+   *   1. eligible promos (window open) — by endsAt ASC so soonest-to-expire first
+   *   2. upcoming promos (window not yet open) — by startsAt ASC
+   *   3. expired promos — by endsAt DESC (most recently expired first)
+   * Discoverable ≠ cart-eligible; Checkout preview remains authority.
    */
   async listDiscoverableForCustomer(
     accountId: string,
@@ -152,12 +159,49 @@ export class PromotionService {
       !Number.isInteger(limit) || limit < 1
         ? CUSTOMER_PROMOTION_DISCOVERY_DEFAULT_LIMIT
         : Math.min(limit, CUSTOMER_PROMOTION_DISCOVERY_MAX_LIMIT);
+
+    // Fetch all active+discoverable candidates regardless of window position.
     const candidates = await this.promotions.listDiscoverableCandidates();
-    const items = candidates
-      .filter((promotion) => isPromotionDiscoverable(promotion, now))
-      .sort(compareDiscoverablePromotions)
+
+    // Partition by window state.
+    const eligible: typeof candidates = [];
+    const upcoming: typeof candidates = [];
+    const expired: typeof candidates = [];
+    for (const p of candidates) {
+      try {
+        const parsed = parsePromotionType(p.type);
+        requirePromotionValue(parsed.kind, p.value);
+      } catch {
+        continue;
+      }
+      const start = new Date(p.startsAt).getTime();
+      const end = new Date(p.endsAt).getTime();
+      const at = now.getTime();
+      if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+      if (at < start) {
+        upcoming.push(p);
+      } else if (at >= end) {
+        expired.push(p);
+      } else {
+        eligible.push(p);
+      }
+    }
+
+    // Sort each bucket.
+    eligible.sort(compareDiscoverablePromotions); // endsAt ASC
+    upcoming.sort((a, b) => {
+      const diff = new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
+      return diff !== 0 ? diff : a.id.localeCompare(b.id);
+    });
+    expired.sort((a, b) => {
+      const diff = new Date(b.endsAt).getTime() - new Date(a.endsAt).getTime();
+      return diff !== 0 ? diff : a.id.localeCompare(b.id);
+    });
+
+    const ordered = [...eligible, ...upcoming, ...expired];
+    const items = ordered
       .slice(0, bounded)
-      .map(toCustomerDiscoverablePromotion);
+      .map((p) => toCustomerDiscoverablePromotion(p, isPromotionWindowEffective(p, now)));
     return { items };
   }
 

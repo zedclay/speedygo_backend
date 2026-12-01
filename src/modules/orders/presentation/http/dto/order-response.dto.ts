@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { MONEY_MINOR_NONNEGATIVE_DECIMAL_STRING_PATTERN } from '../../../../../common/money/money-minor';
 
 export class OrderItemOptionResponseDto {
@@ -50,6 +50,15 @@ export class OrderItemResponseDto {
   })
   lineTotalMinor!: string;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description:
+      'C10: Kitchen/item note entered by customer at configure step. Null = no note. Distinct from delivery instructions.',
+    example: 'No onions please',
+  })
+  noteSnapshot!: string | null;
+
   @ApiProperty({ type: [OrderItemOptionResponseDto] })
   options!: OrderItemOptionResponseDto[];
 }
@@ -71,6 +80,34 @@ export class OrderAddressSnapshotResponseDto {
       'Frozen snapshot field. Live Customer Address has no instructions; v1.0 persists null.',
   })
   instructions!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  building!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  floor!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  entrance!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  landmark!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'C02: Frozen delivery recipient name from live Address at Order create. Not Account identity.',
+  })
+  recipientName!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'C02: Frozen delivery recipient phone from live Address at Order create. Not Account.phone.',
+  })
+  recipientPhone!: string | null;
 }
 
 export class OrderCustomerFinancialResponseDto {

@@ -79,6 +79,14 @@ export class CartItemResponseDto {
   })
   itemAvailable!: boolean;
 
+  /** C10: kitchen/item note for this line. Null when not set. Not delivery instructions. */
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Kitchen/item note. Null = no note.',
+  })
+  note!: string | null;
+
   @ApiProperty({ type: [CartItemSelectedOptionDto] })
   selectedOptions!: CartItemSelectedOptionDto[];
 

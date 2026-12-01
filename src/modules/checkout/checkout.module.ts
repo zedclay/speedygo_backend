@@ -15,5 +15,6 @@ import { CheckoutController } from './presentation/http/checkout.controller';
     CheckoutService,
     { provide: CHECKOUT_CLOCK, useClass: SystemCheckoutClock },
   ],
+  exports: [CheckoutRepository],
 })
 export class CheckoutModule {}
