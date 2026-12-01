@@ -38,7 +38,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'5f360a13b93c119514de0e1f92b556619f18b913fe69a50dda41fe5ca498a718'>;
+  StorageHashBase<'d244efb92bb2fa5425c54d784c0e627f8c3695c3bf8d56e96914cfec5924d467'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -262,6 +262,12 @@ export type FieldOutputTypes = {
       readonly latitude: Numeric<9, 6>;
       readonly longitude: Numeric<9, 6>;
       readonly isDefault: CodecTypes['pg/bool@1']['output'];
+      readonly building: Varchar<64> | null;
+      readonly floor: Varchar<32> | null;
+      readonly entrance: Varchar<64> | null;
+      readonly landmark: Varchar<128> | null;
+      readonly recipientName: Varchar<100> | null;
+      readonly recipientPhone: Varchar<32> | null;
       readonly createdAt: TimestamptzString<6>;
       readonly updatedAt: TimestamptzString<6>;
     };
@@ -300,6 +306,7 @@ export type FieldOutputTypes = {
       readonly productId: CodecTypes['pg/uuid@1']['output'];
       readonly quantity: CodecTypes['pg/int4@1']['output'];
       readonly unitPriceMinor: CodecTypes['pg/int8@1']['output'];
+      readonly note: Varchar<200> | null;
       readonly createdAt: TimestamptzString<6>;
       readonly updatedAt: TimestamptzString<6>;
     };
@@ -460,6 +467,14 @@ export type FieldOutputTypes = {
       readonly proofImageUrl: CodecTypes['pg/text@1']['output'] | null;
       readonly verifiedAt: TimestamptzString<6> | null;
       readonly createdAt: TimestamptzString<6>;
+      readonly codeSealed: CodecTypes['pg/text@1']['output'] | null;
+      readonly status: Varchar<64> | null;
+      readonly attemptCount: CodecTypes['pg/int4@1']['output'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['output'] | null;
+      readonly expiresAt: TimestamptzString<6> | null;
+      readonly lockedUntil: TimestamptzString<6> | null;
+      readonly assignmentId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly assignmentVersion: CodecTypes['pg/int4@1']['output'] | null;
     };
     readonly DeliveryZone: {
       readonly id: CodecTypes['pg/uuid@1']['output'];
@@ -857,6 +872,12 @@ export type FieldOutputTypes = {
       readonly latitude: Numeric<9, 6>;
       readonly longitude: Numeric<9, 6>;
       readonly instructions: CodecTypes['pg/text@1']['output'] | null;
+      readonly building: Varchar<64> | null;
+      readonly floor: Varchar<32> | null;
+      readonly entrance: Varchar<64> | null;
+      readonly landmark: Varchar<128> | null;
+      readonly recipientName: Varchar<100> | null;
+      readonly recipientPhone: Varchar<32> | null;
     };
     readonly OrderFinancialSnapshot: {
       readonly orderId: CodecTypes['pg/uuid@1']['output'];
@@ -886,6 +907,7 @@ export type FieldOutputTypes = {
       readonly quantity: CodecTypes['pg/int4@1']['output'];
       readonly unitPriceMinor: CodecTypes['pg/int8@1']['output'];
       readonly lineTotalMinor: CodecTypes['pg/int8@1']['output'];
+      readonly noteSnapshot: Varchar<200> | null;
     };
     readonly OrderItemOption: {
       readonly id: CodecTypes['pg/uuid@1']['output'];
@@ -970,6 +992,8 @@ export type FieldOutputTypes = {
       readonly byteSize: CodecTypes['pg/int4@1']['output'];
       readonly widthPx: CodecTypes['pg/int4@1']['output'];
       readonly heightPx: CodecTypes['pg/int4@1']['output'];
+      readonly sortOrder: CodecTypes['pg/int4@1']['output'];
+      readonly isCover: CodecTypes['pg/bool@1']['output'];
       readonly createdAt: TimestamptzString<6>;
       readonly updatedAt: TimestamptzString<6>;
     };
@@ -1148,6 +1172,12 @@ export type FieldInputTypes = {
       readonly latitude: CodecTypes['pg/numeric@1']['input'];
       readonly longitude: CodecTypes['pg/numeric@1']['input'];
       readonly isDefault: CodecTypes['pg/bool@1']['input'];
+      readonly building: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly floor: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly entrance: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly landmark: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly recipientName: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly recipientPhone: CodecTypes['sql/varchar@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
@@ -1186,6 +1216,7 @@ export type FieldInputTypes = {
       readonly productId: CodecTypes['pg/uuid@1']['input'];
       readonly quantity: CodecTypes['pg/int4@1']['input'];
       readonly unitPriceMinor: CodecTypes['pg/int8@1']['input'];
+      readonly note: CodecTypes['sql/varchar@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
@@ -1346,6 +1377,14 @@ export type FieldInputTypes = {
       readonly proofImageUrl: CodecTypes['pg/text@1']['input'] | null;
       readonly verifiedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly codeSealed: CodecTypes['pg/text@1']['input'] | null;
+      readonly status: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly attemptCount: CodecTypes['pg/int4@1']['input'] | null;
+      readonly maxAttempts: CodecTypes['pg/int4@1']['input'] | null;
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly lockedUntil: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly assignmentId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly assignmentVersion: CodecTypes['pg/int4@1']['input'] | null;
     };
     readonly DeliveryZone: {
       readonly id: CodecTypes['pg/uuid@1']['input'];
@@ -1743,6 +1782,12 @@ export type FieldInputTypes = {
       readonly latitude: CodecTypes['pg/numeric@1']['input'];
       readonly longitude: CodecTypes['pg/numeric@1']['input'];
       readonly instructions: CodecTypes['pg/text@1']['input'] | null;
+      readonly building: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly floor: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly entrance: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly landmark: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly recipientName: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly recipientPhone: CodecTypes['sql/varchar@1']['input'] | null;
     };
     readonly OrderFinancialSnapshot: {
       readonly orderId: CodecTypes['pg/uuid@1']['input'];
@@ -1772,6 +1817,7 @@ export type FieldInputTypes = {
       readonly quantity: CodecTypes['pg/int4@1']['input'];
       readonly unitPriceMinor: CodecTypes['pg/int8@1']['input'];
       readonly lineTotalMinor: CodecTypes['pg/int8@1']['input'];
+      readonly noteSnapshot: CodecTypes['sql/varchar@1']['input'] | null;
     };
     readonly OrderItemOption: {
       readonly id: CodecTypes['pg/uuid@1']['input'];
@@ -1856,6 +1902,8 @@ export type FieldInputTypes = {
       readonly byteSize: CodecTypes['pg/int4@1']['input'];
       readonly widthPx: CodecTypes['pg/int4@1']['input'];
       readonly heightPx: CodecTypes['pg/int4@1']['input'];
+      readonly sortOrder: CodecTypes['pg/int4@1']['input'];
+      readonly isCover: CodecTypes['pg/bool@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
@@ -2028,13 +2076,19 @@ export type StorageColumnTypes = {
     };
     readonly addresses: {
       readonly address_text: CodecTypes['pg/text@1']['output'];
+      readonly building: Varchar<64> | null;
       readonly created_at: TimestamptzString<6>;
       readonly customer_id: CodecTypes['pg/uuid@1']['output'];
+      readonly entrance: Varchar<64> | null;
+      readonly floor: Varchar<32> | null;
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly is_default: CodecTypes['pg/bool@1']['output'];
       readonly label: Varchar<64>;
+      readonly landmark: Varchar<128> | null;
       readonly latitude: Numeric<9, 6>;
       readonly longitude: Numeric<9, 6>;
+      readonly recipient_name: Varchar<100> | null;
+      readonly recipient_phone: Varchar<32> | null;
       readonly updated_at: TimestamptzString<6>;
     };
     readonly admin_profiles: {
@@ -2068,6 +2122,7 @@ export type StorageColumnTypes = {
       readonly cart_id: CodecTypes['pg/uuid@1']['output'];
       readonly created_at: TimestamptzString<6>;
       readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly note: Varchar<200> | null;
       readonly product_id: CodecTypes['pg/uuid@1']['output'];
       readonly quantity: CodecTypes['pg/int4@1']['output'];
       readonly unit_price_minor: CodecTypes['pg/int8@1']['output'];
@@ -2226,11 +2281,19 @@ export type StorageColumnTypes = {
       readonly zone_id: CodecTypes['pg/uuid@1']['output'];
     };
     readonly delivery_proofs: {
+      readonly assignment_id: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly assignment_version: CodecTypes['pg/int4@1']['output'] | null;
+      readonly attempt_count: CodecTypes['pg/int4@1']['output'] | null;
+      readonly code_sealed: CodecTypes['pg/text@1']['output'] | null;
       readonly created_at: TimestamptzString<6>;
       readonly delivery_id: CodecTypes['pg/uuid@1']['output'];
       readonly delivery_pin_hash: Varchar<255> | null;
+      readonly expires_at: TimestamptzString<6> | null;
       readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly locked_until: TimestamptzString<6> | null;
+      readonly max_attempts: CodecTypes['pg/int4@1']['output'] | null;
       readonly proof_image_url: CodecTypes['pg/text@1']['output'] | null;
+      readonly status: Varchar<64> | null;
       readonly verified_at: TimestamptzString<6> | null;
     };
     readonly delivery_zones: {
@@ -2607,10 +2670,16 @@ export type StorageColumnTypes = {
     };
     readonly order_delivery_address_snapshots: {
       readonly address_text: CodecTypes['pg/text@1']['output'];
+      readonly building: Varchar<64> | null;
+      readonly entrance: Varchar<64> | null;
+      readonly floor: Varchar<32> | null;
       readonly instructions: CodecTypes['pg/text@1']['output'] | null;
+      readonly landmark: Varchar<128> | null;
       readonly latitude: Numeric<9, 6>;
       readonly longitude: Numeric<9, 6>;
       readonly order_id: CodecTypes['pg/uuid@1']['output'];
+      readonly recipient_name: Varchar<100> | null;
+      readonly recipient_phone: Varchar<32> | null;
     };
     readonly order_financial_snapshots: {
       readonly commission_base_minor: CodecTypes['pg/int8@1']['output'];
@@ -2641,6 +2710,7 @@ export type StorageColumnTypes = {
     readonly order_items: {
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly line_total_minor: CodecTypes['pg/int8@1']['output'];
+      readonly note_snapshot: Varchar<200> | null;
       readonly order_id: CodecTypes['pg/uuid@1']['output'];
       readonly product_id: CodecTypes['pg/uuid@1']['output'] | null;
       readonly product_name_snapshot: Varchar<255>;
@@ -2726,8 +2796,10 @@ export type StorageColumnTypes = {
       readonly created_at: TimestamptzString<6>;
       readonly height_px: CodecTypes['pg/int4@1']['output'];
       readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly is_cover: CodecTypes['pg/bool@1']['output'];
       readonly object_id: Varchar<64>;
       readonly product_id: CodecTypes['pg/uuid@1']['output'];
+      readonly sort_order: CodecTypes['pg/int4@1']['output'];
       readonly updated_at: TimestamptzString<6>;
       readonly width_px: CodecTypes['pg/int4@1']['output'];
     };
@@ -2914,13 +2986,19 @@ export type StorageColumnInputTypes = {
     };
     readonly addresses: {
       readonly address_text: CodecTypes['pg/text@1']['input'];
+      readonly building: CodecTypes['sql/varchar@1']['input'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly customer_id: CodecTypes['pg/uuid@1']['input'];
+      readonly entrance: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly floor: CodecTypes['sql/varchar@1']['input'] | null;
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly is_default: CodecTypes['pg/bool@1']['input'];
       readonly label: CodecTypes['sql/varchar@1']['input'];
+      readonly landmark: CodecTypes['sql/varchar@1']['input'] | null;
       readonly latitude: CodecTypes['pg/numeric@1']['input'];
       readonly longitude: CodecTypes['pg/numeric@1']['input'];
+      readonly recipient_name: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly recipient_phone: CodecTypes['sql/varchar@1']['input'] | null;
       readonly updated_at: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly admin_profiles: {
@@ -2954,6 +3032,7 @@ export type StorageColumnInputTypes = {
       readonly cart_id: CodecTypes['pg/uuid@1']['input'];
       readonly created_at: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly note: CodecTypes['sql/varchar@1']['input'] | null;
       readonly product_id: CodecTypes['pg/uuid@1']['input'];
       readonly quantity: CodecTypes['pg/int4@1']['input'];
       readonly unit_price_minor: CodecTypes['pg/int8@1']['input'];
@@ -3112,11 +3191,19 @@ export type StorageColumnInputTypes = {
       readonly zone_id: CodecTypes['pg/uuid@1']['input'];
     };
     readonly delivery_proofs: {
+      readonly assignment_id: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly assignment_version: CodecTypes['pg/int4@1']['input'] | null;
+      readonly attempt_count: CodecTypes['pg/int4@1']['input'] | null;
+      readonly code_sealed: CodecTypes['pg/text@1']['input'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly delivery_id: CodecTypes['pg/uuid@1']['input'];
       readonly delivery_pin_hash: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly expires_at: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly locked_until: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly max_attempts: CodecTypes['pg/int4@1']['input'] | null;
       readonly proof_image_url: CodecTypes['pg/text@1']['input'] | null;
+      readonly status: CodecTypes['sql/varchar@1']['input'] | null;
       readonly verified_at: CodecTypes['pg/timestamptz-string@1']['input'] | null;
     };
     readonly delivery_zones: {
@@ -3493,10 +3580,16 @@ export type StorageColumnInputTypes = {
     };
     readonly order_delivery_address_snapshots: {
       readonly address_text: CodecTypes['pg/text@1']['input'];
+      readonly building: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly entrance: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly floor: CodecTypes['sql/varchar@1']['input'] | null;
       readonly instructions: CodecTypes['pg/text@1']['input'] | null;
+      readonly landmark: CodecTypes['sql/varchar@1']['input'] | null;
       readonly latitude: CodecTypes['pg/numeric@1']['input'];
       readonly longitude: CodecTypes['pg/numeric@1']['input'];
       readonly order_id: CodecTypes['pg/uuid@1']['input'];
+      readonly recipient_name: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly recipient_phone: CodecTypes['sql/varchar@1']['input'] | null;
     };
     readonly order_financial_snapshots: {
       readonly commission_base_minor: CodecTypes['pg/int8@1']['input'];
@@ -3527,6 +3620,7 @@ export type StorageColumnInputTypes = {
     readonly order_items: {
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly line_total_minor: CodecTypes['pg/int8@1']['input'];
+      readonly note_snapshot: CodecTypes['sql/varchar@1']['input'] | null;
       readonly order_id: CodecTypes['pg/uuid@1']['input'];
       readonly product_id: CodecTypes['pg/uuid@1']['input'] | null;
       readonly product_name_snapshot: CodecTypes['sql/varchar@1']['input'];
@@ -3612,8 +3706,10 @@ export type StorageColumnInputTypes = {
       readonly created_at: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly height_px: CodecTypes['pg/int4@1']['input'];
       readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly is_cover: CodecTypes['pg/bool@1']['input'];
       readonly object_id: CodecTypes['sql/varchar@1']['input'];
       readonly product_id: CodecTypes['pg/uuid@1']['input'];
+      readonly sort_order: CodecTypes['pg/int4@1']['input'];
       readonly updated_at: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly width_px: CodecTypes['pg/int4@1']['input'];
     };
@@ -3909,6 +4005,42 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/bool@1', false>;
                   };
+                };
+                readonly building: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
+                };
+                readonly floor: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 32 };
+                };
+                readonly entrance: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
+                };
+                readonly landmark: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 128 };
+                };
+                readonly recipient_name: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 100 };
+                };
+                readonly recipient_phone: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 32 };
                 };
                 readonly created_at: {
                   readonly nativeType: 'timestamptz';
@@ -4241,6 +4373,12 @@ type ContractBase = Omit<
                   readonly nativeType: 'int8';
                   readonly codecId: 'pg/int8@1';
                   readonly nullable: false;
+                };
+                readonly note: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 200 };
                 };
                 readonly created_at: {
                   readonly nativeType: 'timestamptz';
@@ -5489,6 +5627,57 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 6 };
+                };
+                readonly code_sealed: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly status: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
+                };
+                readonly attempt_count: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly max_attempts: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 5>;
+                  };
+                };
+                readonly expires_at: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                };
+                readonly locked_until: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                };
+                readonly assignment_id: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                };
+                readonly assignment_version: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
@@ -8767,6 +8956,42 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly building: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
+                };
+                readonly floor: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 32 };
+                };
+                readonly entrance: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
+                };
+                readonly landmark: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 128 };
+                };
+                readonly recipient_name: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 100 };
+                };
+                readonly recipient_phone: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 32 };
+                };
               };
               primaryKey: { readonly columns: readonly ['order_id'] };
               uniques: readonly [];
@@ -9023,6 +9248,12 @@ type ContractBase = Omit<
                   readonly nativeType: 'int8';
                   readonly codecId: 'pg/int8@1';
                   readonly nullable: false;
+                };
+                readonly note_snapshot: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 200 };
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
@@ -9689,6 +9920,24 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                 };
+                readonly sort_order: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly is_cover: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                };
                 readonly created_at: {
                   readonly nativeType: 'timestamptz';
                   readonly codecId: 'pg/timestamptz-string@1';
@@ -9705,8 +9954,22 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['product_id'] }];
-              indexes: readonly [];
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'product_images_product_sort_a5aabb17';
+                  readonly prefix: 'product_images_product_sort';
+                  readonly columns: readonly ['product_id', 'sort_order'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'product_images_one_cover_per_product_5e319ddd';
+                  readonly prefix: 'product_images_one_cover_per_product';
+                  readonly columns: readonly ['product_id'];
+                  readonly where: '(is_cover = true)';
+                  readonly unique: true;
+                },
+              ];
               foreignKeys: readonly [
                 {
                   readonly source: {
@@ -11682,6 +11945,54 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly building: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+              readonly floor: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
+              readonly entrance: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+              readonly landmark: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 128 };
+                };
+              };
+              readonly recipientName: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 100 };
+                };
+              };
+              readonly recipientPhone: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -11723,6 +12034,12 @@ type ContractBase = Omit<
                 readonly latitude: { readonly column: 'latitude' };
                 readonly longitude: { readonly column: 'longitude' };
                 readonly isDefault: { readonly column: 'is_default' };
+                readonly building: { readonly column: 'building' };
+                readonly floor: { readonly column: 'floor' };
+                readonly entrance: { readonly column: 'entrance' };
+                readonly landmark: { readonly column: 'landmark' };
+                readonly recipientName: { readonly column: 'recipient_name' };
+                readonly recipientPhone: { readonly column: 'recipient_phone' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly updatedAt: { readonly column: 'updated_at' };
               };
@@ -11985,6 +12302,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8@1' };
               };
+              readonly note: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 200 };
+                };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -12043,6 +12368,7 @@ type ContractBase = Omit<
                 readonly productId: { readonly column: 'product_id' };
                 readonly quantity: { readonly column: 'quantity' };
                 readonly unitPriceMinor: { readonly column: 'unit_price_minor' };
+                readonly note: { readonly column: 'note' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly updatedAt: { readonly column: 'updated_at' };
               };
@@ -13231,6 +13557,50 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 6 };
                 };
               };
+              readonly codeSealed: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+              readonly attemptCount: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly maxAttempts: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly expiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly lockedUntil: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly assignmentId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly assignmentVersion: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
             };
             readonly relations: {
               readonly delivery: {
@@ -13255,6 +13625,14 @@ type ContractBase = Omit<
                 readonly proofImageUrl: { readonly column: 'proof_image_url' };
                 readonly verifiedAt: { readonly column: 'verified_at' };
                 readonly createdAt: { readonly column: 'created_at' };
+                readonly codeSealed: { readonly column: 'code_sealed' };
+                readonly status: { readonly column: 'status' };
+                readonly attemptCount: { readonly column: 'attempt_count' };
+                readonly maxAttempts: { readonly column: 'max_attempts' };
+                readonly expiresAt: { readonly column: 'expires_at' };
+                readonly lockedUntil: { readonly column: 'locked_until' };
+                readonly assignmentId: { readonly column: 'assignment_id' };
+                readonly assignmentVersion: { readonly column: 'assignment_version' };
               };
             };
           };
@@ -16687,6 +17065,54 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly building: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+              readonly floor: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
+              readonly entrance: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+              readonly landmark: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 128 };
+                };
+              };
+              readonly recipientName: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 100 };
+                };
+              };
+              readonly recipientPhone: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
             };
             readonly relations: {
               readonly order: {
@@ -16710,6 +17136,12 @@ type ContractBase = Omit<
                 readonly latitude: { readonly column: 'latitude' };
                 readonly longitude: { readonly column: 'longitude' };
                 readonly instructions: { readonly column: 'instructions' };
+                readonly building: { readonly column: 'building' };
+                readonly floor: { readonly column: 'floor' };
+                readonly entrance: { readonly column: 'entrance' };
+                readonly landmark: { readonly column: 'landmark' };
+                readonly recipientName: { readonly column: 'recipient_name' };
+                readonly recipientPhone: { readonly column: 'recipient_phone' };
               };
             };
           };
@@ -16900,6 +17332,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8@1' };
               };
+              readonly noteSnapshot: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 200 };
+                };
+              };
             };
             readonly relations: {
               readonly order: {
@@ -16936,6 +17376,7 @@ type ContractBase = Omit<
                 readonly quantity: { readonly column: 'quantity' };
                 readonly unitPriceMinor: { readonly column: 'unit_price_minor' };
                 readonly lineTotalMinor: { readonly column: 'line_total_minor' };
+                readonly noteSnapshot: { readonly column: 'note_snapshot' };
               };
             };
           };
@@ -17504,12 +17945,12 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
-              readonly image: {
+              readonly images: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'ProductImage';
                 };
-                readonly cardinality: '1:1';
+                readonly cardinality: '1:N';
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['productId'];
@@ -17584,6 +18025,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly sortOrder: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly isCover: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -17625,6 +18074,8 @@ type ContractBase = Omit<
                 readonly byteSize: { readonly column: 'byte_size' };
                 readonly widthPx: { readonly column: 'width_px' };
                 readonly heightPx: { readonly column: 'height_px' };
+                readonly sortOrder: { readonly column: 'sort_order' };
+                readonly isCover: { readonly column: 'is_cover' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly updatedAt: { readonly column: 'updated_at' };
               };

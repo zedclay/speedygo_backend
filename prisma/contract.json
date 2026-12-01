@@ -824,6 +824,16 @@
                   "kind": "scalar"
                 }
               },
+              "building": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -839,6 +849,26 @@
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
+                }
+              },
+              "entrance": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
+              "floor": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 32
+                  }
                 }
               },
               "id": {
@@ -865,6 +895,16 @@
                   }
                 }
               },
+              "landmark": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 128
+                  }
+                }
+              },
               "latitude": {
                 "nullable": false,
                 "type": {
@@ -884,6 +924,26 @@
                   "typeParams": {
                     "precision": 9,
                     "scale": 6
+                  }
+                }
+              },
+              "recipientName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 100
+                  }
+                }
+              },
+              "recipientPhone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 32
                   }
                 }
               },
@@ -920,11 +980,20 @@
                 "addressText": {
                   "column": "address_text"
                 },
+                "building": {
+                  "column": "building"
+                },
                 "createdAt": {
                   "column": "created_at"
                 },
                 "customerId": {
                   "column": "customer_id"
+                },
+                "entrance": {
+                  "column": "entrance"
+                },
+                "floor": {
+                  "column": "floor"
                 },
                 "id": {
                   "column": "id"
@@ -935,11 +1004,20 @@
                 "label": {
                   "column": "label"
                 },
+                "landmark": {
+                  "column": "landmark"
+                },
                 "latitude": {
                   "column": "latitude"
                 },
                 "longitude": {
                   "column": "longitude"
+                },
+                "recipientName": {
+                  "column": "recipient_name"
+                },
+                "recipientPhone": {
+                  "column": "recipient_phone"
                 },
                 "updatedAt": {
                   "column": "updated_at"
@@ -1346,6 +1424,16 @@
                   "kind": "scalar"
                 }
               },
+              "note": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
               "productId": {
                 "nullable": false,
                 "type": {
@@ -1435,6 +1523,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "note": {
+                  "column": "note"
                 },
                 "productId": {
                   "column": "product_id"
@@ -3204,6 +3295,34 @@
           },
           "DeliveryProof": {
             "fields": {
+              "assignmentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "assignmentVersion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "attemptCount": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "codeSealed": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -3231,10 +3350,37 @@
                   }
                 }
               },
+              "expiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "lockedUntil": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "maxAttempts": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -3243,6 +3389,16 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
                 }
               },
               "verifiedAt": {
@@ -3275,6 +3431,18 @@
             },
             "storage": {
               "fields": {
+                "assignmentId": {
+                  "column": "assignment_id"
+                },
+                "assignmentVersion": {
+                  "column": "assignment_version"
+                },
+                "attemptCount": {
+                  "column": "attempt_count"
+                },
+                "codeSealed": {
+                  "column": "code_sealed"
+                },
                 "createdAt": {
                   "column": "created_at"
                 },
@@ -3284,11 +3452,23 @@
                 "deliveryPinHash": {
                   "column": "delivery_pin_hash"
                 },
+                "expiresAt": {
+                  "column": "expires_at"
+                },
                 "id": {
                   "column": "id"
                 },
+                "lockedUntil": {
+                  "column": "locked_until"
+                },
+                "maxAttempts": {
+                  "column": "max_attempts"
+                },
                 "proofImageUrl": {
                   "column": "proof_image_url"
+                },
+                "status": {
+                  "column": "status"
                 },
                 "verifiedAt": {
                   "column": "verified_at"
@@ -8462,11 +8642,51 @@
                   "kind": "scalar"
                 }
               },
+              "building": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
+              "entrance": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
+              "floor": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 32
+                  }
+                }
+              },
               "instructions": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "landmark": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 128
+                  }
                 }
               },
               "latitude": {
@@ -8497,6 +8717,26 @@
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
+              },
+              "recipientName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 100
+                  }
+                }
+              },
+              "recipientPhone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 32
+                  }
+                }
               }
             },
             "relations": {
@@ -8521,8 +8761,20 @@
                 "addressText": {
                   "column": "address_text"
                 },
+                "building": {
+                  "column": "building"
+                },
+                "entrance": {
+                  "column": "entrance"
+                },
+                "floor": {
+                  "column": "floor"
+                },
                 "instructions": {
                   "column": "instructions"
+                },
+                "landmark": {
+                  "column": "landmark"
                 },
                 "latitude": {
                   "column": "latitude"
@@ -8532,6 +8784,12 @@
                 },
                 "orderId": {
                   "column": "order_id"
+                },
+                "recipientName": {
+                  "column": "recipient_name"
+                },
+                "recipientPhone": {
+                  "column": "recipient_phone"
                 }
               },
               "namespaceId": "public",
@@ -8797,6 +9055,16 @@
                   "kind": "scalar"
                 }
               },
+              "noteSnapshot": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
               "orderId": {
                 "nullable": false,
                 "type": {
@@ -8875,6 +9143,9 @@
                 },
                 "lineTotalMinor": {
                   "column": "line_total_minor"
+                },
+                "noteSnapshot": {
+                  "column": "note_snapshot"
                 },
                 "orderId": {
                   "column": "order_id"
@@ -9735,8 +10006,8 @@
                   "namespace": "public"
                 }
               },
-              "image": {
-                "cardinality": "1:1",
+              "images": {
+                "cardinality": "1:N",
                 "on": {
                   "localFields": [
                     "id"
@@ -9852,6 +10123,13 @@
                   "kind": "scalar"
                 }
               },
+              "isCover": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "objectId": {
                 "nullable": false,
                 "type": {
@@ -9866,6 +10144,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "sortOrder": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -9921,11 +10206,17 @@
                 "id": {
                   "column": "id"
                 },
+                "isCover": {
+                  "column": "is_cover"
+                },
                 "objectId": {
                   "column": "object_id"
                 },
                 "productId": {
                   "column": "product_id"
+                },
+                "sortOrder": {
+                  "column": "sort_order"
                 },
                 "updatedAt": {
                   "column": "updated_at"
@@ -11954,6 +12245,14 @@
                   "nativeType": "text",
                   "nullable": false
                 },
+                "building": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 64
+                  }
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-string@1",
                   "default": {
@@ -11970,6 +12269,22 @@
                   "codecId": "pg/uuid@1",
                   "nativeType": "uuid",
                   "nullable": false
+                },
+                "entrance": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 64
+                  }
+                },
+                "floor": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 32
+                  }
                 },
                 "id": {
                   "codecId": "pg/uuid@1",
@@ -11993,6 +12308,14 @@
                     "length": 64
                   }
                 },
+                "landmark": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 128
+                  }
+                },
                 "latitude": {
                   "codecId": "pg/numeric@1",
                   "nativeType": "numeric",
@@ -12009,6 +12332,22 @@
                   "typeParams": {
                     "precision": 9,
                     "scale": 6
+                  }
+                },
+                "recipient_name": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 100
+                  }
+                },
+                "recipient_phone": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 32
                   }
                 },
                 "updated_at": {
@@ -12450,6 +12789,14 @@
                   "codecId": "pg/uuid@1",
                   "nativeType": "uuid",
                   "nullable": false
+                },
+                "note": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 200
+                  }
                 },
                 "product_id": {
                   "codecId": "pg/uuid@1",
@@ -14222,6 +14569,30 @@
             },
             "delivery_proofs": {
               "columns": {
+                "assignment_id": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
+                "assignment_version": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "attempt_count": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "code_sealed": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-string@1",
                   "default": {
@@ -14247,15 +14618,48 @@
                     "length": 255
                   }
                 },
+                "expires_at": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "nativeType": "uuid",
                   "nullable": false
                 },
+                "locked_until": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "max_attempts": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 5
+                  },
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "proof_image_url": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": true
+                },
+                "status": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 64
+                  }
                 },
                 "verified_at": {
                   "codecId": "pg/timestamptz-string@1",
@@ -18957,10 +19361,42 @@
                   "nativeType": "text",
                   "nullable": false
                 },
+                "building": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 64
+                  }
+                },
+                "entrance": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 64
+                  }
+                },
+                "floor": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 32
+                  }
+                },
                 "instructions": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": true
+                },
+                "landmark": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 128
+                  }
                 },
                 "latitude": {
                   "codecId": "pg/numeric@1",
@@ -18984,6 +19420,22 @@
                   "codecId": "pg/uuid@1",
                   "nativeType": "uuid",
                   "nullable": false
+                },
+                "recipient_name": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 100
+                  }
+                },
+                "recipient_phone": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 32
+                  }
                 }
               },
               "foreignKeys": [
@@ -19358,6 +19810,14 @@
                   "codecId": "pg/int8@1",
                   "nativeType": "int8",
                   "nullable": false
+                },
+                "note_snapshot": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 200
+                  }
                 },
                 "order_id": {
                   "codecId": "pg/uuid@1",
@@ -20322,6 +20782,11 @@
                   "prefix": "product_images_height_pos"
                 },
                 {
+                  "expression": "sort_order >= 0",
+                  "name": "product_images_sort_order_nonneg_eb4b5508",
+                  "prefix": "product_images_sort_order_nonneg"
+                },
+                {
                   "expression": "width_px > 0",
                   "name": "product_images_width_pos_9aff30b8",
                   "prefix": "product_images_width_pos"
@@ -20363,6 +20828,15 @@
                   "nativeType": "uuid",
                   "nullable": false
                 },
+                "is_cover": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
                 "object_id": {
                   "codecId": "sql/varchar@1",
                   "nativeType": "character varying",
@@ -20374,6 +20848,15 @@
                 "product_id": {
                   "codecId": "pg/uuid@1",
                   "nativeType": "uuid",
+                  "nullable": false
+                },
+                "sort_order": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
                   "nullable": false
                 },
                 "updated_at": {
@@ -20413,19 +20896,32 @@
                   }
                 }
               ],
-              "indexes": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "product_id"
+                  ],
+                  "name": "product_images_one_cover_per_product_5e319ddd",
+                  "prefix": "product_images_one_cover_per_product",
+                  "unique": true,
+                  "where": "(is_cover = true)"
+                },
+                {
+                  "columns": [
+                    "product_id",
+                    "sort_order"
+                  ],
+                  "name": "product_images_product_sort_a5aabb17",
+                  "prefix": "product_images_product_sort",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
                 ]
               },
-              "uniques": [
-                {
-                  "columns": [
-                    "product_id"
-                  ]
-                }
-              ]
+              "uniques": []
             },
             "product_option_groups": {
               "checks": [
@@ -22587,7 +23083,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5f360a13b93c119514de0e1f92b556619f18b913fe69a50dda41fe5ca498a718"
+    "storageHash": "d244efb92bb2fa5425c54d784c0e627f8c3695c3bf8d56e96914cfec5924d467"
   },
   "capabilities": {
     "postgres": {
