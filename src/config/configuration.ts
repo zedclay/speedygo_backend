@@ -26,6 +26,15 @@ export default () => ({
     ),
     defaultCountry: process.env.AUTH_DEFAULT_COUNTRY ?? 'DZ',
     otpTransport: process.env.OTP_TRANSPORT ?? 'disabled',
+    /** SMSSAK SMS OTP (OTP_TRANSPORT=smssak). Prefer SMSSAK_API_KEY_FILE. */
+    smssakProjectId: process.env.SMSSAK_PROJECT_ID ?? '',
+    smssakApiKey: process.env.SMSSAK_API_KEY ?? '',
+    smssakApiKeyFile: process.env.SMSSAK_API_KEY_FILE ?? '',
+    smssakSendOtpUrl: process.env.SMSSAK_SEND_OTP_URL ?? '',
+    smssakVerifyOtpUrl: process.env.SMSSAK_VERIFY_OTP_URL ?? '',
+    otpSmsDefaultLocale: process.env.OTP_SMS_DEFAULT_LOCALE ?? 'fr',
+    otpSmsTimeoutMs: int(process.env.OTP_SMS_TIMEOUT_MS, 10_000),
+    otpSmsAllowlist: process.env.OTP_SMS_ALLOWLIST ?? '',
     trustProxy: process.env.AUTH_TRUST_PROXY === 'true',
     redisKeyPrefix: process.env.AUTH_REDIS_PREFIX ?? 'auth:',
     sessionCacheTtlSeconds: int(process.env.AUTH_SESSION_CACHE_TTL_SECONDS, 15),
@@ -158,5 +167,8 @@ export default () => ({
       forcePathStyle:
         (process.env.STORAGE_S3_FORCE_PATH_STYLE ?? 'true') !== 'false',
     },
+  },
+  maps: {
+    googleApiKey: process.env.GOOGLE_MAPS_API_KEY ?? '',
   },
 });
