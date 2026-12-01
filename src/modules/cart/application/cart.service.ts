@@ -107,7 +107,8 @@ export class CartService {
         (item) =>
           item.productId === input.productId &&
           optionSetsEqual(item.optionIds, selectedIds) &&
-          item.note === noteNormalized,
+          // Treat missing/undefined note the same as SQL NULL / normalized null.
+          (item.note ?? null) === noteNormalized,
       );
       if (existing) {
         const nextQuantity = existing.quantity + input.quantity;
