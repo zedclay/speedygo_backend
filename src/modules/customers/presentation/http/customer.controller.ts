@@ -20,9 +20,14 @@ import {
 } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../../auth/presentation/http/decorators/current-principal.decorator';
 import type { AuthenticatedPrincipal } from '../../../auth/domain/auth.types';
+import { CustomerAccountDeletionService } from '../../application/customer-account-deletion.service';
 import { CustomerAddressService } from '../../application/customer-address.service';
 import { CustomerProfileService } from '../../application/customer-profile.service';
 import { CUSTOMER_ERROR_CODES } from '../../domain/customer.errors';
+import {
+  ConfirmCustomerAccountDeletionDto,
+  CustomerAccountDeletionResponseDto,
+} from './dto/customer-account-deletion.dto';
 import {
   CustomerAddressListResponseDto,
   CustomerAddressResponseDto,
@@ -44,7 +49,29 @@ export class CustomerController {
   constructor(
     private readonly profiles: CustomerProfileService,
     private readonly addresses: CustomerAddressService,
+    private readonly accountDeletion: CustomerAccountDeletionService,
   ) {}
+
+  @Delete('account')
+  @ApiOperation({
+    summary: 'Delete or anonymize the authenticated Customer account',
+    description:
+      'Requires a fresh SMS OTP for the Account phone (CUSTOMER audience). Revokes sessions and push tokens, clears addresses/favorites/carts, disables the Account, and anonymizes personal fields. Orders and financial records are retained. Shared Merchant/Driver/Admin Accounts are refused. Active deliveries yield ACCEPTED_PENDING with access already revoked.',
+  })
+  @ApiOkResponse({ type: CustomerAccountDeletionResponseDto })
+  @ApiResponse({
+    status: 409,
+    description: CUSTOMER_ERROR_CODES.CUSTOMER_ACCOUNT_DELETE_FORBIDDEN,
+  })
+  deleteAccount(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Body() body: ConfirmCustomerAccountDeletionDto,
+  ) {
+    return this.accountDeletion.deleteAuthenticatedAccount({
+      accountId: principal.accountId,
+      code: body.code,
+    });
+  }
 
   @Get('me')
   @ApiOperation({
@@ -132,6 +159,12 @@ export class CustomerController {
       addressText: body.addressText,
       latitude: body.latitude,
       longitude: body.longitude,
+      building: body.building ?? null,
+      floor: body.floor ?? null,
+      entrance: body.entrance ?? null,
+      landmark: body.landmark ?? null,
+      recipientName: body.recipientName ?? null,
+      recipientPhone: body.recipientPhone ?? null,
     });
   }
 
@@ -156,6 +189,12 @@ export class CustomerController {
       addressText: body.addressText,
       latitude: body.latitude,
       longitude: body.longitude,
+      building: body.building,
+      floor: body.floor,
+      entrance: body.entrance,
+      landmark: body.landmark,
+      recipientName: body.recipientName,
+      recipientPhone: body.recipientPhone,
     });
   }
 

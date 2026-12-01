@@ -9,6 +9,7 @@ import {
   copyDriverAssigned,
   copyDriverEarningCreated,
   copyMatchOffer,
+  copyMerchantAccountStatusChanged,
   copyMerchantOrderCreated,
   copyOrderAccepted,
   copyOrderCancelled,
@@ -17,6 +18,7 @@ import {
   copyPaymentSucceeded,
   copyRefundRefunded,
   copySettlementFinalized,
+  copySupportTicketUpdated,
   normalizeNotificationListQuery,
   requireAccountId,
   requireDeviceTokenPlatform,
@@ -36,6 +38,7 @@ import {
   NOTIFICATION_TYPE_DRIVER_ASSIGNED,
   NOTIFICATION_TYPE_DRIVER_EARNING_CREATED,
   NOTIFICATION_TYPE_MATCH_OFFER,
+  NOTIFICATION_TYPE_MERCHANT_ACCOUNT_STATUS_CHANGED,
   NOTIFICATION_TYPE_MERCHANT_ORDER_CREATED,
   NOTIFICATION_TYPE_ORDER_ACCEPTED,
   NOTIFICATION_TYPE_ORDER_CANCELLED,
@@ -44,6 +47,7 @@ import {
   NOTIFICATION_TYPE_PAYMENT_SUCCEEDED,
   NOTIFICATION_TYPE_REFUND_REFUNDED,
   NOTIFICATION_TYPE_SETTLEMENT_FINALIZED,
+  NOTIFICATION_TYPE_SUPPORT_TICKET_UPDATED,
   type DeviceTokenRecord,
   type EmitNotificationInput,
   type NotificationListView,
@@ -441,12 +445,56 @@ export class NotificationService {
     }
   }
 
+  /**
+   * M05 — Notify merchant members when account verification status changes.
+   * sourceId = merchantId (UUID). Called by MerchantService on status transitions.
+   */
+  async notifyMerchantAccountStatusChanged(input: {
+    merchantId: string;
+    newStatus: string;
+  }): Promise<void> {
+    const accountIds =
+      await this.notifications.listMerchantSettlementRecipientAccountIds(
+        input.merchantId,
+      );
+    const copy = copyMerchantAccountStatusChanged(input.newStatus);
+    for (const accountId of accountIds) {
+      await this.emitSafe({
+        type: NOTIFICATION_TYPE_MERCHANT_ACCOUNT_STATUS_CHANGED,
+        sourceId: input.merchantId,
+        accountId,
+        ...copy,
+      });
+    }
+  }
+
+  /**
+   * M05 — Notify the ticket owner when a support ticket is updated.
+   * sourceId = ticketId (UUID). Called by SupportService on ticket changes.
+   */
+  async notifySupportTicketUpdated(input: {
+    ticketId: string;
+    accountId: string;
+    updateKind: 'MESSAGE' | 'CLOSED' | string;
+  }): Promise<void> {
+    const copy = copySupportTicketUpdated(input.updateKind);
+    await this.emitSafe({
+      type: NOTIFICATION_TYPE_SUPPORT_TICKET_UPDATED,
+      sourceId: input.ticketId,
+      accountId: input.accountId,
+      ...copy,
+    });
+  }
+
   async listForAccount(
     accountId: string,
-    query: { limit?: number; offset?: number },
+    query: { limit?: number; offset?: number; typeFilter?: string[] },
   ): Promise<NotificationListView> {
     const page = normalizeNotificationListQuery(query);
-    const listed = await this.notifications.listForAccount(accountId, page);
+    const listed = await this.notifications.listForAccount(accountId, {
+      ...page,
+      typeFilter: query.typeFilter,
+    });
     const unreadCount = await this.notifications.countUnread(accountId);
     return {
       items: listed.items.map(toNotificationView),

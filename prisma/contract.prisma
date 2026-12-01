@@ -95,6 +95,8 @@ enum RefundRequestOrigin {
   CUSTOMER_CANCELLATION   = "CUSTOMER_CANCELLATION"
   MERCHANT_REJECTION      = "MERCHANT_REJECTION"
   LATE_PAYMENT_SUCCESS    = "LATE_PAYMENT_SUCCESS"
+  /// Admin early-window Order cancel (Admin Order Operations v1.0).
+  ADMIN_ORDER_CANCELLATION = "ADMIN_ORDER_CANCELLATION"
 }
 
 enum CommissionScope {
@@ -170,6 +172,8 @@ model Session {
   expiresAt        TimestamptzString(6) @map("expires_at")
   revokedAt        TimestamptzString(6)? @map("revoked_at")
   createdAt        TimestamptzString(6) @default(now()) @map("created_at")
+  /// Session-scoped app surface. NULL = pre-audience session. Never a privilege.
+  authAudience     VarChar(16)?         @map("auth_audience")
 
   account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
   device  Device? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
@@ -201,9 +205,45 @@ model CustomerProfile {
   createdAt TimestamptzString(6) @default(now()) @map("created_at")
   updatedAt TimestamptzString(6) @default(now()) @map("updated_at")
 
-  account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  account   Account            @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  favorites CustomerFavorite[]
 
   @@map("customer_profiles")
+}
+
+/// Account-scoped Customer saved storefronts and products (discovery UI).
+/// BRANCH: targetId = merchant_branches.id. PRODUCT: targetId = products.id.
+model CustomerFavorite {
+  id         Uuid                 @id
+  customerId Uuid                 @map("customer_id")
+  targetKind VarChar(16)          @map("target_kind")
+  targetId   Uuid                 @map("target_id")
+  branchId   Uuid                 @map("branch_id")
+  createdAt  TimestamptzString(6) @default(now()) @map("created_at")
+
+  customer CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  branch   MerchantBranch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, targetKind, targetId], unique: true, name: "customer_favorites_owner_target")
+  @@index([customerId, createdAt], name: "customer_favorites_customer_created")
+  @@check(expression: "target_kind IN ('BRANCH', 'PRODUCT')", name: "customer_favorites_kind")
+  @@map("customer_favorites")
+}
+
+model CustomerInternalNote {
+  id         Uuid                 @id
+  customerId Uuid                 @map("customer_id")
+  adminId    Uuid                 @map("admin_id")
+  /// Allowlisted: GENERAL | SUPPORT | SECURITY | PAYMENT
+  category   VarChar(32)
+  body       String
+  createdAt  TimestamptzString(6) @default(now()) @map("created_at")
+
+  customer CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  admin    AdminProfile    @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, createdAt], name: "customer_internal_notes_customer_created")
+  @@map("customer_internal_notes")
 }
 
 model DriverProfile {
@@ -226,6 +266,8 @@ model AdminProfile {
   roleId           Uuid                 @map("role_id")
   displayName      VarChar(255)         @map("display_name")
   twoFactorEnabled Boolean              @default(false) @map("two_factor_enabled")
+  /// Admin UI + IN_APP notification emit locale: fr or ar. Default fr.
+  preferredLocale  VarChar(8)           @default("fr") @map("preferred_locale")
   createdAt        TimestamptzString(6) @default(now()) @map("created_at")
   updatedAt        TimestamptzString(6) @default(now()) @map("updated_at")
 
@@ -268,15 +310,24 @@ model RolePermission {
 // ---------------------------------------------------------------------------
 
 model Address {
-  id          Uuid                 @id
-  customerId  Uuid                 @map("customer_id")
-  label       VarChar(64)
-  addressText String               @map("address_text")
-  latitude    Numeric(9, 6)
-  longitude   Numeric(9, 6)
-  isDefault   Boolean              @default(false) @map("is_default")
-  createdAt   TimestamptzString(6) @default(now()) @map("created_at")
-  updatedAt   TimestamptzString(6) @default(now()) @map("updated_at")
+  id             Uuid                 @id
+  customerId     Uuid                 @map("customer_id")
+  label          VarChar(64)
+  addressText    String               @map("address_text")
+  latitude       Numeric(9, 6)
+  longitude      Numeric(9, 6)
+  isDefault      Boolean              @default(false) @map("is_default")
+  /// Access detail — optional; persisted when present (local DB already has columns).
+  building       VarChar(64)?
+  floor          VarChar(32)?
+  entrance       VarChar(64)?
+  landmark       VarChar(128)?
+  /// C02: optional delivery recipient (not the account phone). Null = use customer profile name.
+  recipientName  VarChar(100)?        @map("recipient_name")
+  /// C02: optional delivery recipient phone. Must not equal or replace Account.phone.
+  recipientPhone VarChar(32)?         @map("recipient_phone")
+  createdAt      TimestamptzString(6) @default(now()) @map("created_at")
+  updatedAt      TimestamptzString(6) @default(now()) @map("updated_at")
 
   customer CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
 
@@ -307,6 +358,8 @@ model CartItem {
   productId      Uuid                 @map("product_id")
   quantity       Int
   unitPriceMinor BigInt               @map("unit_price_minor")
+  /// C10: kitchen / item note supplied by customer. Max 200 chars. Null = no note. Not delivery instructions.
+  note           VarChar(200)?
   createdAt      TimestamptzString(6) @default(now()) @map("created_at")
   updatedAt      TimestamptzString(6) @default(now()) @map("updated_at")
 
@@ -409,6 +462,7 @@ model MerchantBranch {
   cover            MerchantBranchCover?
   logo             MerchantBranchLogo?
   hoursExceptions  MerchantBranchHoursException[]
+  customerFavorites CustomerFavorite[]
 
   @@check(
     expression: "(wilaya_code IS NULL AND commune_id IS NULL) OR (wilaya_code IS NOT NULL AND commune_id IS NOT NULL)",
@@ -787,7 +841,8 @@ model Product {
 
   merchantBranch MerchantBranch @relation(fields: [merchantBranchId], references: [id], onDelete: Restrict)
   category       Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  image          ProductImage?
+  /// C09: gallery (cover + extras). Prefer ProductImageRepository over relation includes.
+  images         ProductImage[]
 
   @@index([merchantBranchId, available], name: "products_branch_available")
   @@index([categoryId], name: "products_category")
@@ -797,20 +852,29 @@ model Product {
 
 model ProductImage {
   id          Uuid                 @id
-  productId   Uuid                 @unique @map("product_id")
+  /// C09: no longer @unique — a product can have multiple images.
+  productId   Uuid                 @map("product_id")
   objectId    VarChar(64)          @map("object_id")
   contentType VarChar(64)          @map("content_type")
   byteSize    Int                  @map("byte_size")
   widthPx     Int                  @map("width_px")
   heightPx    Int                  @map("height_px")
+  /// C09: display position within the product gallery (0 = first). Cover is always sortOrder 0.
+  sortOrder   Int                  @default(0) @map("sort_order")
+  /// C09: exactly one image per product has isCover=true (the primary/legacy image).
+  isCover     Boolean              @default(true) @map("is_cover")
   createdAt   TimestamptzString(6) @default(now()) @map("created_at")
   updatedAt   TimestamptzString(6) @default(now()) @map("updated_at")
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
+  @@index([productId, sortOrder], name: "product_images_product_sort")
+  /// At most one cover per product.
+  @@index([productId], unique: true, where: "(is_cover = true)", name: "product_images_one_cover_per_product")
   @@check(expression: "byte_size > 0", name: "product_images_byte_size_pos")
   @@check(expression: "width_px > 0", name: "product_images_width_pos")
   @@check(expression: "height_px > 0", name: "product_images_height_pos")
+  @@check(expression: "sort_order >= 0", name: "product_images_sort_order_nonneg")
   @@map("product_images")
 }
 
@@ -1020,13 +1084,15 @@ model OrderPreparationEstimateRevision {
 }
 
 model OrderItem {
-  id                  Uuid   @id
-  orderId             Uuid   @map("order_id")
-  productId           Uuid?  @map("product_id")
-  productNameSnapshot VarChar(255) @map("product_name_snapshot")
+  id                  Uuid          @id
+  orderId             Uuid          @map("order_id")
+  productId           Uuid?         @map("product_id")
+  productNameSnapshot VarChar(255)  @map("product_name_snapshot")
   quantity            Int
-  unitPriceMinor      BigInt @map("unit_price_minor")
-  lineTotalMinor      BigInt @map("line_total_minor")
+  unitPriceMinor      BigInt        @map("unit_price_minor")
+  lineTotalMinor      BigInt        @map("line_total_minor")
+  /// C10: snapshot of CartItem.note at order creation. Null = no note.
+  noteSnapshot        VarChar(200)? @map("note_snapshot")
 
   order   Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
   product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
@@ -1056,6 +1122,14 @@ model OrderDeliveryAddressSnapshot {
   latitude     Numeric(9, 6)
   longitude    Numeric(9, 6)
   instructions String?
+  building       VarChar(64)?
+  floor          VarChar(32)?
+  entrance       VarChar(64)?
+  landmark       VarChar(128)?
+  /// C02: optional delivery recipient frozen at Order create (not Account.phone).
+  recipientName  VarChar(100)? @map("recipient_name")
+  /// C02: optional delivery recipient phone frozen at Order create (not Account.phone).
+  recipientPhone VarChar(32)?  @map("recipient_phone")
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
 
@@ -1197,13 +1271,31 @@ model DeliveryEvent {
   @@map("delivery_events")
 }
 
+/// CU036 Customer→Driver delivery proof (see docs/architecture/CUSTOMER_DELIVERY_PROOF.md).
+/// Runtime: deliveryPinHash + verifiedAt used by no-migration path; Redis holds the
+/// additional state. Additive nullable columns below are staged for a future additive
+/// migration (do NOT apply without identifying DATABASE_URL first — see arch doc).
 model DeliveryProof {
   id              Uuid                  @id
   deliveryId      Uuid                  @unique @map("delivery_id")
+  /// HMAC-SHA256 hex of the 4-digit code. Null = legacy (no proof required).
   deliveryPinHash VarChar(255)?         @map("delivery_pin_hash")
   proofImageUrl   String?               @map("proof_image_url")
+  /// Non-null = code consumed. Set atomically on verified complete-delivery.
   verifiedAt      TimestamptzString(6)? @map("verified_at")
   createdAt       TimestamptzString(6)  @default(now()) @map("created_at")
+  /// --- CU036 additive columns (apply only via additive migration) ---
+  /// AES-256-GCM sealed code for Customer cold-relaunch re-display (key suffix: delivery-proof-seal).
+  codeSealed         String?               @map("code_sealed")
+  /// PENDING | CONSUMED | INVALIDATED | EXPIRED | LOCKED
+  status             VarChar(64)?          @map("status")
+  attemptCount       Int?                  @default(0) @map("attempt_count")
+  maxAttempts        Int?                  @default(5) @map("max_attempts")
+  expiresAt          TimestamptzString(6)? @map("expires_at")
+  lockedUntil        TimestamptzString(6)? @map("locked_until")
+  /// Current open DriverAssignment binding (invalidated on reassignment).
+  assignmentId       Uuid?                 @map("assignment_id")
+  assignmentVersion  Int?                  @map("assignment_version")
 
   delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
 

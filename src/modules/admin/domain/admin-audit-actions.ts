@@ -49,6 +49,19 @@ export const ADMIN_AUDIT_ACTIONS = Object.freeze({
   STOREFRONT_COVER_DELETE: 'storefront.cover.delete',
   PRODUCT_IMAGE_BIND: 'product.image.bind',
   PRODUCT_IMAGE_DELETE: 'product.image.delete',
+  /** Customer Account lifecycle + internal notes (Admin Customer foundation). */
+  CUSTOMER_SUSPEND: 'customer.suspend',
+  CUSTOMER_REACTIVATE: 'customer.reactivate',
+  CUSTOMER_INTERNAL_NOTE: 'customer.internal_note',
+  /** Admin Order Operations v1.0 — offer-only assign. */
+  ORDER_ASSIGN_OFFER: 'order.assign_offer',
+  /** Admin RBAC management (docs/architecture/ADMIN_RBAC_MANAGEMENT.md). */
+  ADMIN_PROFILE_CREATE: 'admin.profile.create',
+  ADMIN_PROFILE_UPDATE: 'admin.profile.update',
+  ADMIN_PROFILE_ACCOUNT_STATUS: 'admin.profile.account_status',
+  ADMIN_ROLE_CREATE: 'admin.role.create',
+  ADMIN_ROLE_UPDATE: 'admin.role.update',
+  ADMIN_ROLE_PERMISSIONS_REPLACE: 'admin.role.permissions_replace',
 } as const);
 
 export type AdminAuditAction =
@@ -70,6 +83,10 @@ export const ADMIN_AUDIT_TARGET_TYPES = Object.freeze({
   COMMERCE_VERTICAL: 'CommerceVertical',
   MERCHANT_BRANCH: 'MerchantBranch',
   PRODUCT: 'Product',
+  ORDER: 'Order',
+  CUSTOMER: 'CustomerProfile',
+  ADMIN_PROFILE: 'AdminProfile',
+  ROLE: 'Role',
 } as const);
 
 export type AdminAuditTargetType =

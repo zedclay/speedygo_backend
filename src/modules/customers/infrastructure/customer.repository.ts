@@ -170,6 +170,12 @@ export class CustomerRepository {
       addressText?: string;
       latitude?: ReturnType<typeof pgNumeric<9, 6>>;
       longitude?: ReturnType<typeof pgNumeric<9, 6>>;
+      building?: ReturnType<typeof pgVarchar<64>> | null;
+      floor?: ReturnType<typeof pgVarchar<32>> | null;
+      entrance?: ReturnType<typeof pgVarchar<64>> | null;
+      landmark?: ReturnType<typeof pgVarchar<128>> | null;
+      recipientName?: ReturnType<typeof pgVarchar<100>> | null;
+      recipientPhone?: ReturnType<typeof pgVarchar<32>> | null;
       updatedAt: ReturnType<typeof pgNow>;
     } = { updatedAt: pgNow() };
     if (input.label !== undefined) {
@@ -183,6 +189,33 @@ export class CustomerRepository {
     }
     if (input.longitude !== undefined) {
       patch.longitude = pgNumeric<9, 6>(input.longitude, 6);
+    }
+    if (input.building !== undefined) {
+      patch.building =
+        input.building === null ? null : pgVarchar<64>(input.building);
+    }
+    if (input.floor !== undefined) {
+      patch.floor = input.floor === null ? null : pgVarchar<32>(input.floor);
+    }
+    if (input.entrance !== undefined) {
+      patch.entrance =
+        input.entrance === null ? null : pgVarchar<64>(input.entrance);
+    }
+    if (input.landmark !== undefined) {
+      patch.landmark =
+        input.landmark === null ? null : pgVarchar<128>(input.landmark);
+    }
+    if (input.recipientName !== undefined) {
+      patch.recipientName =
+        input.recipientName === null
+          ? null
+          : pgVarchar<100>(input.recipientName);
+    }
+    if (input.recipientPhone !== undefined) {
+      patch.recipientPhone =
+        input.recipientPhone === null
+          ? null
+          : pgVarchar<32>(input.recipientPhone);
     }
     await orm(this.db())
       .Address.where({ id: addressId, customerId })
@@ -254,6 +287,21 @@ export class CustomerRepository {
       latitude: pgNumeric<9, 6>(input.latitude, 6),
       longitude: pgNumeric<9, 6>(input.longitude, 6),
       isDefault: isFirst,
+      building:
+        input.building != null ? pgVarchar<64>(input.building) : null,
+      floor: input.floor != null ? pgVarchar<32>(input.floor) : null,
+      entrance:
+        input.entrance != null ? pgVarchar<64>(input.entrance) : null,
+      landmark:
+        input.landmark != null ? pgVarchar<128>(input.landmark) : null,
+      recipientName:
+        input.recipientName != null
+          ? pgVarchar<100>(input.recipientName)
+          : null,
+      recipientPhone:
+        input.recipientPhone != null
+          ? pgVarchar<32>(input.recipientPhone)
+          : null,
       createdAt: now,
       updatedAt: now,
     };
@@ -285,6 +333,12 @@ export class CustomerRepository {
     latitude: unknown;
     longitude: unknown;
     isDefault: boolean;
+    building?: string | null;
+    floor?: string | null;
+    entrance?: string | null;
+    landmark?: string | null;
+    recipientName?: string | null;
+    recipientPhone?: string | null;
     createdAt: string;
     updatedAt: string;
   }): AddressRecord {
@@ -296,6 +350,12 @@ export class CustomerRepository {
       latitude: parseCoordinate(row.latitude),
       longitude: parseCoordinate(row.longitude),
       isDefault: row.isDefault,
+      building: row.building ?? null,
+      floor: row.floor ?? null,
+      entrance: row.entrance ?? null,
+      landmark: row.landmark ?? null,
+      recipientName: row.recipientName ?? null,
+      recipientPhone: row.recipientPhone ?? null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };

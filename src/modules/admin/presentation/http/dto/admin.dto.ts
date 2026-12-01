@@ -18,6 +18,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
+  CUSTOMER_LIFECYCLE_AUDIT_NOTE_MAX,
+  CUSTOMER_NOTE_BODY_MAX,
+  CUSTOMER_NOTE_CATEGORIES,
+} from '../../../domain/admin-customer.policy';
+import {
   ADMIN_LIST_DEFAULT_LIMIT,
   ADMIN_LIST_MAX_LIMIT,
   ADMIN_LIST_MAX_OFFSET,
@@ -169,6 +174,26 @@ export class AdminCodRemittanceListQueryDto extends AdminListQueryDto {
   @IsString()
   @MaxLength(64)
   status?: string;
+}
+
+const ADMIN_COD_DRIVER_RECONCILIATION_STATUSES = [
+  'RECONCILED',
+  'OUTSTANDING',
+  'PARTIAL',
+  'DISCREPANCY',
+] as const;
+
+export class AdminCodDriverSummaryListQueryDto extends AdminListQueryDto {
+  @ApiPropertyOptional({ description: 'Driver name or id search' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  q?: string;
+
+  @ApiPropertyOptional({ enum: ADMIN_COD_DRIVER_RECONCILIATION_STATUSES })
+  @IsOptional()
+  @IsIn([...ADMIN_COD_DRIVER_RECONCILIATION_STATUSES])
+  reconciliationStatus?: (typeof ADMIN_COD_DRIVER_RECONCILIATION_STATUSES)[number];
 }
 
 export class AdminAuditListQueryDto extends AdminListQueryDto {
@@ -383,4 +408,40 @@ export class UpdateAdminPromotionPresentationDto {
   @IsString()
   @MaxLength(64)
   customerLabel?: string | null;
+}
+
+/** Admin Order Operations v1.0 — offer-only assign. */
+export class AdminAssignOfferDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  driverId!: string;
+
+  @ApiProperty({ minLength: 1, maxLength: 255 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  reason!: string;
+}
+
+/** Optional audit-only note for customer suspend/reactivate (not shown to the customer). */
+export class AdminCustomerLifecycleDto {
+  @ApiPropertyOptional({
+    maxLength: CUSTOMER_LIFECYCLE_AUDIT_NOTE_MAX,
+    description: 'Stored only in the AuditLog payload.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(CUSTOMER_LIFECYCLE_AUDIT_NOTE_MAX * 2)
+  auditNote?: string;
+}
+
+export class AdminCreateCustomerNoteDto {
+  @ApiProperty({ enum: CUSTOMER_NOTE_CATEGORIES })
+  @IsIn([...CUSTOMER_NOTE_CATEGORIES])
+  category!: string;
+
+  @ApiProperty({ minLength: 1, maxLength: CUSTOMER_NOTE_BODY_MAX })
+  @IsString()
+  @MaxLength(CUSTOMER_NOTE_BODY_MAX * 2)
+  body!: string;
 }

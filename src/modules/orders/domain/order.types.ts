@@ -12,6 +12,14 @@ export type OrderAddressRecord = {
   addressText: string;
   latitude: number;
   longitude: number;
+  building: string | null;
+  floor: string | null;
+  entrance: string | null;
+  landmark: string | null;
+  /** C02: optional live Address recipient; snapshotted at Order create. */
+  recipientName: string | null;
+  /** C02: optional live Address recipient phone; not Account.phone. */
+  recipientPhone: string | null;
 };
 
 export type OrderZoneRecord = {
@@ -39,6 +47,8 @@ export type OrderLineSnapshot = {
     optionNameSnapshot: string;
     additionalPriceMinor: number;
   }>;
+  /** C10: kitchen/item note snapshotted from CartItem at order creation. */
+  noteSnapshot: string | null;
 };
 
 export type OrderFinancialAmounts = {
@@ -86,6 +96,8 @@ export type OrderItemView = {
   quantity: number;
   unitPriceMinor: string;
   lineTotalMinor: string;
+  /** C10: kitchen/item note snapshotted at order creation. Null = no note. */
+  noteSnapshot: string | null;
   options: OrderItemOptionView[];
 };
 
@@ -94,6 +106,14 @@ export type OrderAddressSnapshotView = {
   latitude: number;
   longitude: number;
   instructions: string | null;
+  building: string | null;
+  floor: string | null;
+  entrance: string | null;
+  landmark: string | null;
+  /** C02: frozen recipient at Order create. Null = none / legacy. */
+  recipientName: string | null;
+  /** C02: frozen recipient phone at Order create. Null = none / legacy. */
+  recipientPhone: string | null;
 };
 
 export type OrderCustomerFinancialView = {

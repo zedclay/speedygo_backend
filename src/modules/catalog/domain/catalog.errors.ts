@@ -11,6 +11,9 @@ export const CATALOG_ERROR_CODES = {
   CATALOG_OPTION_GROUP_INVALID: 'CATALOG_OPTION_GROUP_INVALID',
   CATALOG_DUPLICATE_REQUEST_CONFLICT: 'CATALOG_DUPLICATE_REQUEST_CONFLICT',
   CATALOG_SELLING_UNIT_INVALID: 'CATALOG_SELLING_UNIT_INVALID',
+  CATALOG_PRODUCT_IMAGE_NOT_FOUND: 'CATALOG_PRODUCT_IMAGE_NOT_FOUND',
+  CATALOG_PRODUCT_IMAGE_LIMIT_REACHED: 'CATALOG_PRODUCT_IMAGE_LIMIT_REACHED',
+  CATALOG_PRODUCT_IMAGE_ORDER_INVALID: 'CATALOG_PRODUCT_IMAGE_ORDER_INVALID',
 } as const;
 
 export type CatalogErrorCode =
@@ -107,6 +110,30 @@ export function catalogOptionGroupInvalid(
   return new CatalogError(
     CATALOG_ERROR_CODES.CATALOG_OPTION_GROUP_INVALID,
     message,
+    400,
+  );
+}
+
+export function catalogProductImageNotFound(): CatalogError {
+  return new CatalogError(
+    CATALOG_ERROR_CODES.CATALOG_PRODUCT_IMAGE_NOT_FOUND,
+    'Product image was not found',
+    404,
+  );
+}
+
+export function catalogProductImageLimitReached(max: number): CatalogError {
+  return new CatalogError(
+    CATALOG_ERROR_CODES.CATALOG_PRODUCT_IMAGE_LIMIT_REACHED,
+    `A product can have at most ${max} images`,
+    422,
+  );
+}
+
+export function catalogProductImageOrderInvalid(): CatalogError {
+  return new CatalogError(
+    CATALOG_ERROR_CODES.CATALOG_PRODUCT_IMAGE_ORDER_INVALID,
+    'imageIds must list every image of the product exactly once',
     400,
   );
 }

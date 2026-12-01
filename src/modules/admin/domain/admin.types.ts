@@ -6,6 +6,8 @@ export type CurrentAdminContext = {
   roleId: string;
   roleName: string;
   permissions: string[];
+  /** Admin UI + IN_APP notification emit locale (AdminProfile.preferred_locale). */
+  preferredLocale: 'fr' | 'ar';
 };
 
 export const ADMIN_LIST_DEFAULT_LIMIT = 50;
@@ -43,6 +45,66 @@ export type AdminCustomerListItem = {
   id: string;
   fullName: string;
   avatarUrl: string | null;
+  phone: string | null;
+  /** Account.status (Account-wide; CustomerProfile has no status column). */
+  accountStatus: string;
+  createdAt: string;
+};
+
+export type AdminCustomerColocated = {
+  hasAdminProfile: boolean;
+  hasDriverProfile: boolean;
+  hasMerchantMembership: boolean;
+};
+
+export type AdminCustomerDetail = AdminCustomerListItem & {
+  accountId: string;
+  colocated: AdminCustomerColocated;
+};
+
+export type AdminCustomerAddressItem = {
+  id: string;
+  customerId: string;
+  label: string;
+  addressText: string;
+  latitude: number;
+  longitude: number;
+  isDefault: boolean;
+  building: string | null;
+  floor: string | null;
+  entrance: string | null;
+  landmark: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminCustomerComplaintItem = {
+  id: string;
+  publicReference: string;
+  subject: string | null;
+  topicCode: string | null;
+  status: string;
+  priority: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminCustomerLifecycleResult = {
+  customerId: string;
+  accountId: string;
+  accountStatus: string;
+  alreadyApplied: boolean;
+  sessionsRevoked: number;
+  colocated: AdminCustomerColocated;
+};
+
+export type AdminCustomerInternalNoteItem = {
+  id: string;
+  customerId: string;
+  adminId: string;
+  authorDisplayName: string;
+  category: string;
+  body: string;
   createdAt: string;
 };
 

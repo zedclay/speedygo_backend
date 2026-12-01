@@ -48,10 +48,12 @@ import {
   type DriverDeliveryAction,
 } from '../domain/driver-delivery.policy';
 import type { ConfirmPickupBody } from '../domain/pickup-handoff.types';
+import type { CompleteDeliveryBody } from '../domain/delivery-proof.types';
 import { DeliveryRepository } from '../infrastructure/delivery.repository';
 import { DriverRemunerationService } from '../../driver-remuneration/application/driver-remuneration.service';
 import { NotificationService } from '../../notifications/application/notification.service';
 import { PickupHandoffService } from './pickup-handoff.service';
+import { DeliveryProofService } from './delivery-proof.service';
 
 export type DriverCurrentDeliveryView = {
   assignmentId: string;
@@ -65,6 +67,8 @@ export type DriverCurrentDeliveryView = {
   pickedUpAt: string | null;
   arrivedCustomerAt: string | null;
   deliveredAt: string | null;
+  /** CU036: true when a pending Customer receipt PIN must be supplied. */
+  deliveryProofRequired: boolean;
 };
 
 @Injectable()
@@ -79,6 +83,7 @@ export class DriverDeliveryService {
     private readonly remuneration: DriverRemunerationService,
     private readonly notifications: NotificationService,
     private readonly pickupHandoffs: PickupHandoffService,
+    private readonly deliveryProofs: DeliveryProofService,
   ) {}
 
   async getCurrent(
@@ -92,6 +97,9 @@ export class DriverDeliveryService {
     if (!detail) {
       return null;
     }
+    const deliveryProofRequired = await this.deliveryProofs.hasPendingProof(
+      context.deliveryId,
+    );
     return {
       assignmentId: context.assignmentId,
       deliveryId: context.deliveryId,
@@ -104,6 +112,7 @@ export class DriverDeliveryService {
       pickedUpAt: detail.pickedUpAt,
       arrivedCustomerAt: detail.arrivedCustomerAt,
       deliveredAt: detail.deliveredAt,
+      deliveryProofRequired,
     };
   }
 
@@ -111,6 +120,7 @@ export class DriverDeliveryService {
     accountId: string,
     action: DriverDeliveryAction,
     body?: ConfirmPickupBody,
+    completeBody?: CompleteDeliveryBody,
   ): Promise<DriverCurrentDeliveryView> {
     if (action === DRIVER_DELIVERY_ACTION_CONFIRM_PICKUP) {
       return this.confirmPickup(accountId, body);
@@ -121,7 +131,7 @@ export class DriverDeliveryService {
     }
     const transition = transitionForAction(action);
     if (action === DRIVER_DELIVERY_ACTION_COMPLETE_DELIVERY) {
-      return this.completeDelivery(context, transition);
+      return this.completeDelivery(context, transition, completeBody);
     }
     const moved = await this.deliveries.runInTransaction(async (tx) => {
       const locked = await this.deliveries.lockDelivery(context.deliveryId, tx);
@@ -254,11 +264,21 @@ export class DriverDeliveryService {
     context: {
       driverId: string;
       assignmentId: string;
+      assignmentVersion: number;
       deliveryId: string;
       orderId: string;
     },
     transition: ReturnType<typeof transitionForAction>,
+    completeBody?: CompleteDeliveryBody,
   ): Promise<DriverCurrentDeliveryView> {
+    // CU036: verify delivery proof when pending; body-optional for legacy deliveries
+    await this.deliveryProofs.verifyForCompleteDelivery({
+      deliveryId: context.deliveryId,
+      assignmentId: context.assignmentId,
+      assignmentVersion: context.assignmentVersion,
+      body: completeBody,
+    });
+
     const earning = await this.deliveries.runInTransaction(async (tx) => {
       const locked = await this.deliveries.lockDelivery(context.deliveryId, tx);
       if (!locked) {
@@ -403,6 +423,7 @@ export class DriverDeliveryService {
       pickedUpAt: detail.pickedUpAt,
       arrivedCustomerAt: detail.arrivedCustomerAt,
       deliveredAt: detail.deliveredAt,
+      deliveryProofRequired: false,
     };
   }
 

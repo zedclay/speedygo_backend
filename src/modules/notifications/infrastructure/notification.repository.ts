@@ -246,14 +246,23 @@ export class NotificationRepository {
 
   async listForAccount(
     accountId: string,
-    page: { limit: number; offset: number },
+    page: { limit: number; offset: number; typeFilter?: string[] },
   ): Promise<{ items: NotificationRecord[]; total: number }> {
     const all = await orm(this.db()).Notification.where({ accountId }).all();
     const sorted = [...all].sort((a, b) =>
       a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0,
     );
-    const total = sorted.length;
-    const items = sorted
+    // Apply optional type filter: category starts with "{TYPE}:" prefix.
+    const filtered =
+      page.typeFilter && page.typeFilter.length > 0
+        ? sorted.filter((row) =>
+            (page.typeFilter as string[]).some((t) =>
+              row.category.startsWith(`${t}:`),
+            ),
+          )
+        : sorted;
+    const total = filtered.length;
+    const items = filtered
       .slice(page.offset, page.offset + page.limit)
       .map(toNotification);
     return { items, total };

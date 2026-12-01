@@ -370,6 +370,8 @@ export function priceOrderLine(input: {
     unitPriceMinor,
     lineTotalMinor,
     options,
+    // C10: cart/service layer supplies noteSnapshot when converting cart lines.
+    noteSnapshot: null,
   };
 }
 

@@ -98,6 +98,8 @@ export type CustomerPromotionDiscountKind =
 
 /**
  * Discovery is not cart eligibility. Checkout preview remains authority.
+ * Legacy field kept for forward-compat consumers; `eligible` is the
+ * authoritative boolean derived from actual business rules.
  */
 export const CUSTOMER_PROMOTION_ELIGIBILITY_DISCOVERABLE = 'DISCOVERABLE';
 
@@ -109,7 +111,14 @@ export type CustomerDiscoverablePromotion = {
   startsAt: string;
   endsAt: string;
   customerLabel: string | null;
+  /** @deprecated use `eligible` — kept for forward-compat */
   eligibility: typeof CUSTOMER_PROMOTION_ELIGIBILITY_DISCOVERABLE;
+  /**
+   * True when: active, customerDiscoverable, now ∈ [startsAt, endsAt), and
+   * promotion type is a known supported discount kind.
+   * False for upcoming (window not yet opened) and expired (window closed).
+   */
+  eligible: boolean;
 };
 
 export const CUSTOMER_PROMOTION_DISCOVERY_DEFAULT_LIMIT = 20;

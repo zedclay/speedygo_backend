@@ -48,6 +48,8 @@ function detail(
       latitude: 36.75,
       longitude: 3.05,
       instructions: null,
+      recipientName: null,
+      recipientPhone: null,
     },
     deliveryFeeMinor: '500',
     events: [

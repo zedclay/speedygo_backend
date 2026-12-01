@@ -276,6 +276,12 @@ describe('promotion.policy', () => {
         now,
       ),
     ).toBe(false);
+    expect(
+      isPromotionDiscoverable(
+        { ...basePromo(), customerDiscoverable: true, value: 0 },
+        now,
+      ),
+    ).toBe(false);
   });
 
   it('strips funding from Customer discovery projection', () => {

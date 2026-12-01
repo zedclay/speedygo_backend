@@ -1,3 +1,15 @@
+export type DeliveryCoverageReason =
+  | 'UNFILTERED'
+  | 'INSIDE'
+  | 'OUTSIDE'
+  | 'AMBIGUOUS';
+
+export type DeliveryCoverage = {
+  inCoverage: boolean;
+  zoneCount: number;
+  reason: DeliveryCoverageReason;
+};
+
 export type CustomerStorefrontHours = {
   hoursConfigured: boolean;
   isOpenNow: boolean;
@@ -33,6 +45,14 @@ export type CustomerStorefrontSummary = {
   timezone: string;
   currentClosesAt: string | null;
   nextOpenAt: string | null;
+  /** Exact customer delivery fee hint for the selected address, when requested. */
+  estimatedDeliveryFeeMinor?: string | null;
+  /**
+   * Per-storefront delivery coverage vs the current owned pin.
+   * Present on favorites list; optional on catalog list when addressId is set.
+   * Never a stored favorite flag. Customer-safe: no zone ids or names.
+   */
+  coverage?: DeliveryCoverage;
 };
 
 export type CustomerStorefrontDetail = CustomerStorefrontSummary & {
@@ -54,8 +74,14 @@ export type CustomerProductSummary = {
   description: string | null;
   /** Informational current catalog price; Checkout remains authoritative. */
   priceMinor: string;
-  /** Authenticated Customer path, or null when no product image is bound. */
+  /** Authenticated Customer path for the cover image, or null when unbound. */
   imageUrl: string | null;
+  /**
+   * C09: ordered gallery paths for all images bound to this product.
+   * Cover is first. Empty array when no images are bound.
+   * For product lists this equals [imageUrl] when imageUrl is non-null, otherwise [].
+   */
+  images: string[];
 };
 
 export type CustomerProductOption = {
@@ -83,6 +109,8 @@ export type CustomerCatalogPage<T> = {
   limit: number;
   offset: number;
   total: number;
+  /** Pin coverage when addressId was supplied. Customer-safe (no zone ids). */
+  coverage?: DeliveryCoverage;
 };
 
 export type CustomerCatalogSearchHit =

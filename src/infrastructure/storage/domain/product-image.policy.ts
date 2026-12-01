@@ -7,6 +7,8 @@ import {
 export const PRODUCT_IMAGE_PURPOSE = 'PRODUCT_IMAGE';
 export const PRODUCT_IMAGE_LOCATOR_PREFIX = 'sg-product-image:v1:';
 export const PRODUCT_IMAGE_NAMESPACE = 'product-images/';
+/** C09: maximum gallery size per product (cover included). */
+export const PRODUCT_IMAGE_MAX_COUNT = 8;
 export const PRODUCT_IMAGE_MAX_BYTES = COVER_MAX_BYTES;
 export const PRODUCT_IMAGE_MIN_DIMENSION_PX = COVER_MIN_DIMENSION_PX;
 export const PRODUCT_IMAGE_MAX_DIMENSION_PX = COVER_MAX_DIMENSION_PX;
@@ -35,4 +37,23 @@ export function customerProductImagePath(
   productId: string,
 ): string {
   return `/customer/branches/${branchId}/products/${productId}/image`;
+}
+
+/** C09: Customer path for one specific gallery image (cover is sortOrder 0). */
+export function customerProductGalleryImagePath(
+  branchId: string,
+  productId: string,
+  imageId: string,
+): string {
+  return `/customer/branches/${branchId}/products/${productId}/images/${imageId}`;
+}
+
+/** C09: Merchant path for one specific gallery image. */
+export function merchantProductGalleryImagePath(
+  merchantId: string,
+  branchId: string,
+  productId: string,
+  imageId: string,
+): string {
+  return `/merchant/${merchantId}/branches/${branchId}/products/${productId}/images/${imageId}`;
 }

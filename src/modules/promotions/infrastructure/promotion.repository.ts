@@ -178,29 +178,144 @@ export class PromotionRepository {
     client?: OrmClient,
   ): Promise<PromotionRecord> {
     const db = this.asClient(client);
+    const root = this.db();
+    if (!root.raw || typeof db.query !== 'function') {
+      throw promotionConfigurationInvalid(
+        'Promotion create requires raw SQL for dual-column value storage',
+      );
+    }
+    // DB check promotions_rate_value_bps:
+    // RATE_* → value (bps) NOT NULL, value_amount NULL
+    // FIXED_* → value NULL, value_amount NOT NULL (integer minor as numeric)
+    const isRate =
+      input.type === 'MERCHANT_RATE_BPS' || input.type === 'SPEEDYGO_RATE_BPS';
+    const isFixed =
+      input.type === 'MERCHANT_FIXED_MINOR' ||
+      input.type === 'SPEEDYGO_FIXED_MINOR';
+    if (!isRate && !isFixed) {
+      throw promotionConfigurationInvalid(`Unsupported promotion type ${input.type}`);
+    }
     const id = createUuidV7();
-    const now = pgNow();
-    await orm(db).Promotion.create({
-      id,
-      code: pgVarchar<64>(input.code),
-      type: pgVarchar<64>(input.type),
-      value: input.value,
-      startsAt: pgTimestamptz(input.startsAt),
-      endsAt: pgTimestamptz(input.endsAt),
-      active: input.active,
-      customerDiscoverable: input.customerDiscoverable,
-      customerLabel:
-        input.customerLabel == null
-          ? null
-          : pgVarchar<64>(input.customerLabel),
-      createdAt: now,
-      updatedAt: now,
-    });
-    const row = await orm(db).Promotion.where({ id }).first();
+    const labelOrEmpty = input.customerLabel ?? '';
+    const returns = {
+      id: 'pg/uuid@1',
+      code: 'sql/varchar@1',
+      type: 'sql/varchar@1',
+      value: 'pg/int4@1',
+      starts_at: 'sql/varchar@1',
+      ends_at: 'sql/varchar@1',
+      active: 'pg/bool@1',
+      customer_discoverable: 'pg/bool@1',
+      customer_label: 'sql/varchar@1',
+      created_at: 'sql/varchar@1',
+      updated_at: 'sql/varchar@1',
+    } as const;
+    const plan = isRate
+      ? root.raw
+          .sql`
+      INSERT INTO promotions (
+        id, code, type, value, value_amount,
+        starts_at, ends_at, active,
+        customer_discoverable, customer_label,
+        created_at, updated_at
+      )
+      VALUES (
+        ${id}::uuid,
+        ${input.code},
+        ${input.type},
+        ${input.value}::integer,
+        NULL,
+        ${input.startsAt}::timestamptz,
+        ${input.endsAt}::timestamptz,
+        ${input.active},
+        ${input.customerDiscoverable},
+        NULLIF(${labelOrEmpty}, ''),
+        NOW(),
+        NOW()
+      )
+      RETURNING
+        id,
+        code,
+        type,
+        value,
+        starts_at::varchar AS starts_at,
+        ends_at::varchar AS ends_at,
+        active,
+        customer_discoverable,
+        customer_label,
+        created_at::varchar AS created_at,
+        updated_at::varchar AS updated_at
+    `
+          .returnsRow(returns)
+          .build()
+      : root.raw
+          .sql`
+      INSERT INTO promotions (
+        id, code, type, value, value_amount,
+        starts_at, ends_at, active,
+        customer_discoverable, customer_label,
+        created_at, updated_at
+      )
+      VALUES (
+        ${id}::uuid,
+        ${input.code},
+        ${input.type},
+        NULL,
+        ${String(input.value)}::numeric(19,2),
+        ${input.startsAt}::timestamptz,
+        ${input.endsAt}::timestamptz,
+        ${input.active},
+        ${input.customerDiscoverable},
+        NULLIF(${labelOrEmpty}, ''),
+        NOW(),
+        NOW()
+      )
+      RETURNING
+        id,
+        code,
+        type,
+        ROUND(value_amount)::integer AS value,
+        starts_at::varchar AS starts_at,
+        ends_at::varchar AS ends_at,
+        active,
+        customer_discoverable,
+        customer_label,
+        created_at::varchar AS created_at,
+        updated_at::varchar AS updated_at
+    `
+          .returnsRow(returns)
+          .build();
+    const rows = await consumeQueryRows<{
+      id: unknown;
+      code: unknown;
+      type: unknown;
+      value: unknown;
+      starts_at: unknown;
+      ends_at: unknown;
+      active: unknown;
+      customer_discoverable: unknown;
+      customer_label: unknown;
+      created_at: unknown;
+      updated_at: unknown;
+    }>(db.query(plan));
+    const row = rows[0];
     if (!row) {
       throw promotionConfigurationInvalid('Promotion create failed');
     }
-    return toPromotion(row);
+    return toPromotion({
+      id: String(row.id),
+      code: String(row.code),
+      type: String(row.type),
+      value: Number(row.value),
+      startsAt: String(row.starts_at),
+      endsAt: String(row.ends_at),
+      active: Boolean(row.active),
+      customerDiscoverable: Boolean(row.customer_discoverable),
+      customerLabel:
+        row.customer_label == null ? null : String(row.customer_label),
+      createdAt: String(row.created_at),
+      updatedAt: String(row.updated_at),
+    });
   }
 
   async setCustomerDiscovery(

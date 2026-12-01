@@ -30,4 +30,25 @@ describe('assertAuthSecurityConfig', () => {
       }),
     ).toThrow(/forbidden/);
   });
+
+  it('requires SMSSAK project + key material when OTP_TRANSPORT=smssak in production', () => {
+    expect(() =>
+      assertAuthSecurityConfig({
+        nodeEnv: 'production',
+        jwtAccessSecret: 'a-very-long-production-jwt-access-secret!!',
+        otpHmacSecret: 'a-very-long-production-otp-hmac-secret!!',
+        otpTransport: 'smssak',
+      }),
+    ).toThrow(/SMSSAK_PROJECT_ID/);
+    expect(() =>
+      assertAuthSecurityConfig({
+        nodeEnv: 'production',
+        jwtAccessSecret: 'a-very-long-production-jwt-access-secret!!',
+        otpHmacSecret: 'a-very-long-production-otp-hmac-secret!!',
+        otpTransport: 'smssak',
+        smssakProjectId: 'proj-1',
+        smssakApiKeyFile: '/secure/smssak.key',
+      }),
+    ).not.toThrow();
+  });
 });

@@ -8,7 +8,12 @@ import {
   PrismaService,
   type SpeedyGoDb,
 } from '../../../infrastructure/database/database.module';
-import { pgBigInt, pgNow } from '../../../infrastructure/database/pg-values';
+import {
+  pgBigInt,
+  pgNow,
+  pgVarchar,
+  type PgVarchar,
+} from '../../../infrastructure/database/pg-values';
 import { parseMinorUnits } from '../../catalog/domain/catalog.policy';
 import { deriveMerchantReadiness } from '../../merchants/domain/merchant.policy';
 import {
@@ -182,7 +187,13 @@ export class CartRepository {
 
   async createItem(
     cartId: string,
-    input: { productId: string; quantity: number; unitPriceMinor: number },
+    input: {
+      productId: string;
+      quantity: number;
+      unitPriceMinor: number;
+      /** C10: kitchen note; null = no note. */
+      note?: string | null;
+    },
     client: OrmClient,
   ): Promise<CartItemRecord> {
     const now = pgNow();
@@ -193,6 +204,7 @@ export class CartRepository {
         productId: input.productId,
         quantity: input.quantity,
         unitPriceMinor: pgBigInt(input.unitPriceMinor),
+        note: input.note ? pgVarchar<200>(input.note) : null,
         createdAt: now,
         updatedAt: now,
       });
@@ -208,19 +220,31 @@ export class CartRepository {
     }
   }
 
+  /**
+   * Update quantity and price. Optionally update the note when noteUpdate is not undefined.
+   * C10: undefined = do not change note; null = clear; string = set.
+   */
   async updateItemQuantity(
     cartItemId: string,
     quantity: number,
     unitPriceMinor: number,
     client: OrmClient,
+    noteUpdate?: string | null,
   ): Promise<CartItemRecord | null> {
-    await orm(client)
-      .CartItem.where({ id: cartItemId })
-      .update({
-        quantity,
-        unitPriceMinor: pgBigInt(unitPriceMinor),
-        updatedAt: pgNow(),
-      });
+    const patch: {
+      quantity: number;
+      unitPriceMinor: ReturnType<typeof pgBigInt>;
+      note?: PgVarchar<200> | null;
+      updatedAt: ReturnType<typeof pgNow>;
+    } = {
+      quantity,
+      unitPriceMinor: pgBigInt(unitPriceMinor),
+      updatedAt: pgNow(),
+    };
+    if (noteUpdate !== undefined) {
+      patch.note = noteUpdate ? pgVarchar<200>(noteUpdate) : null;
+    }
+    await orm(client).CartItem.where({ id: cartItemId }).update(patch);
     return this.findItem(cartItemId, client);
   }
 
@@ -365,6 +389,7 @@ export class CartRepository {
       productId: string;
       quantity: number;
       unitPriceMinor: unknown;
+      note?: string | null;
       createdAt: string;
       updatedAt: string;
     },
@@ -377,6 +402,7 @@ export class CartRepository {
       quantity: row.quantity,
       unitPriceMinor: parseMinorUnits(row.unitPriceMinor),
       optionIds,
+      note: row.note ?? null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };

@@ -27,7 +27,10 @@ import { CurrentPrincipal } from '../../../auth/presentation/http/decorators/cur
 import { PRODUCT_IMAGE_MAX_BYTES } from '../../../../infrastructure/storage/domain/product-image.policy';
 import { storageMalformedMultipart } from '../../../../infrastructure/storage/domain/storage.errors';
 import { MerchantProductImageService } from '../../application/merchant-product-image.service';
-import { BindProductImageDto } from './dto/catalog-write.dto';
+import {
+  BindProductImageDto,
+  ReorderProductImagesDto,
+} from './dto/catalog-write.dto';
 
 @ApiTags('catalog-product-images')
 @ApiBearerAuth()
@@ -148,6 +151,143 @@ export class MerchantProductImageController {
       merchantId,
       branchId,
       productId,
+    );
+  }
+
+  // ---- C09: ordered gallery ------------------------------------------------
+
+  @Get('images')
+  @ApiOperation({
+    summary: 'List the ordered product gallery',
+    description:
+      'CATALOG_READ. Images in display order; index 0 is the cover (isCover=true).',
+  })
+  listGallery(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('merchantId', new ParseUUIDPipe()) merchantId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('productId', new ParseUUIDPipe()) productId: string,
+  ) {
+    return this.images.listGallery(
+      principal.accountId,
+      merchantId,
+      branchId,
+      productId,
+    );
+  }
+
+  @Post('images')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Append an image to the product gallery',
+    description:
+      'OWNER and MANAGER (PRODUCT_MANAGE). uploadReference from POST .../image/content. First image becomes the cover; later images are appended. Max 8 per product (CATALOG_PRODUCT_IMAGE_LIMIT_REACHED).',
+  })
+  addImage(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('merchantId', new ParseUUIDPipe()) merchantId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('productId', new ParseUUIDPipe()) productId: string,
+    @Body() body: BindProductImageDto,
+  ) {
+    return this.images.addImage(
+      principal.accountId,
+      merchantId,
+      branchId,
+      productId,
+      body.uploadReference,
+    );
+  }
+
+  @Put('images/order')
+  @ApiOperation({
+    summary: 'Reorder the product gallery',
+    description:
+      'PRODUCT_MANAGE. imageIds must contain every image exactly once; first becomes the cover (CATALOG_PRODUCT_IMAGE_ORDER_INVALID otherwise).',
+  })
+  reorderImages(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('merchantId', new ParseUUIDPipe()) merchantId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('productId', new ParseUUIDPipe()) productId: string,
+    @Body() body: ReorderProductImagesDto,
+  ) {
+    return this.images.reorderImages(
+      principal.accountId,
+      merchantId,
+      branchId,
+      productId,
+      body.imageIds,
+    );
+  }
+
+  @Get('images/:imageId')
+  @ApiOperation({
+    summary: 'Stream one gallery image',
+    description: 'CATALOG_READ. Streams the bytes of one gallery image.',
+  })
+  async getGalleryImage(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('merchantId', new ParseUUIDPipe()) merchantId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('productId', new ParseUUIDPipe()) productId: string,
+    @Param('imageId', new ParseUUIDPipe()) imageId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.images.readGalleryImageForMerchant(
+      principal.accountId,
+      merchantId,
+      branchId,
+      productId,
+      imageId,
+    );
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    return new StreamableFile(file.body);
+  }
+
+  @Put('images/:imageId/cover')
+  @ApiOperation({
+    summary: 'Make a gallery image the cover',
+    description:
+      'PRODUCT_MANAGE. Moves the image to position 0; others keep relative order.',
+  })
+  setCover(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('merchantId', new ParseUUIDPipe()) merchantId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('productId', new ParseUUIDPipe()) productId: string,
+    @Param('imageId', new ParseUUIDPipe()) imageId: string,
+  ) {
+    return this.images.setCoverImage(
+      principal.accountId,
+      merchantId,
+      branchId,
+      productId,
+      imageId,
+    );
+  }
+
+  @Delete('images/:imageId')
+  @ApiOperation({
+    summary: 'Remove one gallery image',
+    description:
+      'PRODUCT_MANAGE. If the cover is removed the next image is promoted to cover.',
+  })
+  removeImage(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('merchantId', new ParseUUIDPipe()) merchantId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('productId', new ParseUUIDPipe()) productId: string,
+    @Param('imageId', new ParseUUIDPipe()) imageId: string,
+  ) {
+    return this.images.removeImage(
+      principal.accountId,
+      merchantId,
+      branchId,
+      productId,
+      imageId,
     );
   }
 }

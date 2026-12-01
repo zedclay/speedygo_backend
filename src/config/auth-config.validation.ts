@@ -13,6 +13,9 @@ export type AuthRuntimeConfig = {
   jwtAccessSecret: string;
   otpHmacSecret: string;
   otpTransport: string;
+  smssakProjectId?: string;
+  smssakApiKey?: string;
+  smssakApiKeyFile?: string;
 };
 
 export function assertAuthSecurityConfig(config: AuthRuntimeConfig): void {
@@ -45,6 +48,17 @@ export function assertAuthSecurityConfig(config: AuthRuntimeConfig): void {
       throw new Error(
         `OTP_TRANSPORT=${config.otpTransport} is forbidden when NODE_ENV=production`,
       );
+    }
+    if (config.otpTransport === 'smssak') {
+      const project = (config.smssakProjectId ?? '').trim();
+      const key =
+        (config.smssakApiKey ?? '').trim() ||
+        (config.smssakApiKeyFile ?? '').trim();
+      if (!project || !key) {
+        throw new Error(
+          'OTP_TRANSPORT=smssak requires SMSSAK_PROJECT_ID and SMSSAK_API_KEY_FILE (or SMSSAK_API_KEY) in production',
+        );
+      }
     }
   }
 

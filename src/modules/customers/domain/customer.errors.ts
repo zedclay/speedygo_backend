@@ -6,6 +6,9 @@ export const CUSTOMER_ERROR_CODES = {
   CUSTOMER_ADDRESS_NOT_FOUND: 'CUSTOMER_ADDRESS_NOT_FOUND',
   CUSTOMER_ADDRESS_INVALID: 'CUSTOMER_ADDRESS_INVALID',
   CUSTOMER_DEFAULT_ADDRESS_INVALID: 'CUSTOMER_DEFAULT_ADDRESS_INVALID',
+  CUSTOMER_ACCOUNT_DELETE_FORBIDDEN: 'CUSTOMER_ACCOUNT_DELETE_FORBIDDEN',
+  CUSTOMER_ACCOUNT_DELETE_CONFIRMATION_REQUIRED:
+    'CUSTOMER_ACCOUNT_DELETE_CONFIRMATION_REQUIRED',
 } as const;
 
 export type CustomerErrorCode =
@@ -59,5 +62,23 @@ export function customerDefaultAddressInvalid(): CustomerError {
     CUSTOMER_ERROR_CODES.CUSTOMER_DEFAULT_ADDRESS_INVALID,
     'Default address could not be updated',
     409,
+  );
+}
+
+export function customerAccountDeleteForbidden(
+  message = 'This account cannot be deleted from the Customer app',
+): CustomerError {
+  return new CustomerError(
+    CUSTOMER_ERROR_CODES.CUSTOMER_ACCOUNT_DELETE_FORBIDDEN,
+    message,
+    409,
+  );
+}
+
+export function customerAccountDeleteConfirmationRequired(): CustomerError {
+  return new CustomerError(
+    CUSTOMER_ERROR_CODES.CUSTOMER_ACCOUNT_DELETE_CONFIRMATION_REQUIRED,
+    'SMS confirmation code is required to delete the account',
+    400,
   );
 }

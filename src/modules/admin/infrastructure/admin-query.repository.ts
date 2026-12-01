@@ -12,7 +12,6 @@ import { adminNotFound } from '../domain/admin.errors';
 import { normalizeListQuery } from '../domain/admin.policy';
 import type {
   AdminCodRemittanceListItem,
-  AdminCustomerListItem,
   AdminDriverListItem,
   AdminListQuery,
   AdminMerchantListItem,
@@ -261,45 +260,6 @@ export class AdminQueryRepository {
       fullName: row.fullName,
       verificationStatus: row.verificationStatus,
       approvedAt: row.approvedAt,
-      createdAt: row.createdAt,
-    };
-  }
-
-  async listCustomers(input: {
-    limit?: number;
-    offset?: number;
-  }): Promise<AdminPaginatedResult<AdminCustomerListItem>> {
-    const query = normalizeListQuery(input);
-    const counted = await orm(this.db())
-      .CustomerProfile.where({})
-      .aggregate((agg) => ({ total: agg.count() }));
-    const rows = await orm(this.db())
-      .CustomerProfile.where({})
-      .orderBy((row) => row.createdAt.desc())
-      .offset(query.offset)
-      .limit(query.limit)
-      .all();
-    return pageResult(
-      rows.map((row) => ({
-        id: row.id,
-        fullName: row.fullName,
-        avatarUrl: row.avatarUrl,
-        createdAt: row.createdAt,
-      })),
-      Number(counted.total),
-      query,
-    );
-  }
-
-  async getCustomer(id: string): Promise<AdminCustomerListItem> {
-    const row = await orm(this.db()).CustomerProfile.where({ id }).first();
-    if (!row) {
-      throw adminNotFound('Customer not found');
-    }
-    return {
-      id: row.id,
-      fullName: row.fullName,
-      avatarUrl: row.avatarUrl,
       createdAt: row.createdAt,
     };
   }

@@ -4,10 +4,12 @@ import { MatchingModule } from '../matching/matching.module';
 import { MerchantsModule } from '../merchants/merchants.module';
 import { DeliveryService } from './application/delivery.service';
 import { PickupHandoffService } from './application/pickup-handoff.service';
+import { DeliveryProofService } from './application/delivery-proof.service';
 import { DriverDeliveryService } from './application/driver-delivery.service';
 import { DriverDeliveryHistoryService } from './application/driver-delivery-history.service';
 import { DeliveryRepository } from './infrastructure/delivery.repository';
 import { PickupHandoffRepository } from './infrastructure/pickup-handoff.repository';
+import { DeliveryProofRepository } from './infrastructure/delivery-proof.repository';
 import { DriverDeliveryHistoryRepository } from './infrastructure/driver-delivery-history.repository';
 import { CodModule } from '../cod/cod.module';
 import { DriverRemunerationModule } from '../driver-remuneration/driver-remuneration.module';
@@ -35,8 +37,10 @@ import { MerchantDeliveryController } from './presentation/http/merchant-deliver
   providers: [
     DeliveryRepository,
     PickupHandoffRepository,
+    DeliveryProofRepository,
     DeliveryService,
     PickupHandoffService,
+    DeliveryProofService,
     DriverDeliveryService,
     DriverDeliveryHistoryRepository,
     DriverDeliveryHistoryService,
@@ -45,6 +49,7 @@ import { MerchantDeliveryController } from './presentation/http/merchant-deliver
     DeliveryService,
     DeliveryRepository,
     PickupHandoffService,
+    DeliveryProofService,
     DriverDeliveryService,
     DriverDeliveryHistoryService,
   ],

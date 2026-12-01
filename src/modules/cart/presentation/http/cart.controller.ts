@@ -72,6 +72,7 @@ export class CartController {
       productId: body.productId,
       quantity: body.quantity,
       optionIds: body.optionIds ?? [],
+      note: body.note ?? null,
     });
   }
 
@@ -94,6 +95,7 @@ export class CartController {
     return this.carts.updateItem(principal.accountId, cartItemId, {
       quantity: body.quantity,
       optionIds: body.optionIds,
+      note: body.note,
     });
   }
 

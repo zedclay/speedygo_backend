@@ -6,6 +6,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -71,6 +72,73 @@ export class CreateCustomerAddressDto {
   @IsOptional()
   @IsBoolean()
   isDefault?: boolean;
+
+  @ApiPropertyOptional({ example: 'Bloc A', maxLength: 64, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  building?: string | null;
+
+  @ApiPropertyOptional({ example: '3', maxLength: 32, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32)
+  floor?: string | null;
+
+  @ApiPropertyOptional({ example: 'Entrée B', maxLength: 64, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  entrance?: string | null;
+
+  @ApiPropertyOptional({
+    example: 'Près de la mosquée',
+    maxLength: 128,
+    nullable: true,
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  landmark?: string | null;
+
+  /** C02: optional delivery recipient name (not the account holder name). */
+  @ApiPropertyOptional({
+    example: 'Marie Dupont',
+    maxLength: 100,
+    description:
+      'Delivery recipient name override. Null or absent = no override. Must not be used to change Account identity.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => trimString(value))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  recipientName?: string;
+
+  /** C02: optional delivery recipient phone (not the account auth phone). */
+  @ApiPropertyOptional({
+    example: '+213551234567',
+    maxLength: 32,
+    description:
+      'Delivery recipient phone override. Must not equal the Account auth phone. Null or absent = no override.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => trimString(value))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32)
+  @Matches(/^\+?[0-9]{7,32}$/, {
+    message: 'recipientPhone must be digits only (optional leading +)',
+  })
+  recipientPhone?: string;
 }
 
 export class UpdateCustomerAddressDto {
@@ -105,4 +173,72 @@ export class UpdateCustomerAddressDto {
   @Min(-180)
   @Max(180)
   longitude?: number;
+
+  /** undefined = do not change; null = clear; string = set. */
+  @ApiPropertyOptional({ example: 'Bloc A', maxLength: 64, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  building?: string | null;
+
+  @ApiPropertyOptional({ example: '3', maxLength: 32, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32)
+  floor?: string | null;
+
+  @ApiPropertyOptional({ example: 'Entrée B', maxLength: 64, nullable: true })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  entrance?: string | null;
+
+  @ApiPropertyOptional({
+    example: 'Près de la mosquée',
+    maxLength: 128,
+    nullable: true,
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  landmark?: string | null;
+
+  /** C02: undefined = do not change; null = clear; string = set. */
+  @ApiPropertyOptional({
+    example: 'Marie Dupont',
+    maxLength: 100,
+    nullable: true,
+    description: 'Set to null to clear the recipient name.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  recipientName?: string | null;
+
+  /** C02: undefined = do not change; null = clear; string = set. */
+  @ApiPropertyOptional({
+    example: '+213551234567',
+    maxLength: 32,
+    nullable: true,
+    description: 'Set to null to clear the recipient phone.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === null ? null : trimString(value)))
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32)
+  @Matches(/^\+?[0-9]{7,32}$/, {
+    message: 'recipientPhone must be digits only (optional leading +)',
+  })
+  recipientPhone?: string | null;
 }

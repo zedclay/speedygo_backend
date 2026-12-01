@@ -155,7 +155,12 @@ class MemoryCartRepository {
 
   createItem(
     cartId: string,
-    input: { productId: string; quantity: number; unitPriceMinor: number },
+    input: {
+      productId: string;
+      quantity: number;
+      unitPriceMinor: number;
+      note?: string | null;
+    },
   ) {
     const row: CartItemRecord = {
       id: `item-${this.items.length + 1}`,
@@ -163,6 +168,7 @@ class MemoryCartRepository {
       productId: input.productId,
       quantity: input.quantity,
       unitPriceMinor: input.unitPriceMinor,
+      note: input.note ?? null,
       optionIds: [],
       createdAt: now(),
       updatedAt: now(),

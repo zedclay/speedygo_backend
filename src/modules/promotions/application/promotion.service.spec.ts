@@ -134,4 +134,82 @@ describe('PromotionService', () => {
     expect(repo.createRedemption).not.toHaveBeenCalled();
     expect(repo.lockPromotion).not.toHaveBeenCalled();
   });
+
+  // C04 — Truthful eligibility tests
+  describe('C04 eligible, upcoming, expired discovery', () => {
+    const NOW = new Date('2026-06-15T12:00:00.000Z');
+
+    const eligiblePromo = {
+      ...promo,
+      id: 'eligible-1',
+      customerDiscoverable: true,
+      startsAt: '2026-01-01T00:00:00.000Z',
+      endsAt: '2099-01-01T00:00:00.000Z',
+    };
+    const upcomingPromo = {
+      ...promo,
+      id: 'upcoming-1',
+      customerDiscoverable: true,
+      startsAt: '2027-01-01T00:00:00.000Z',
+      endsAt: '2099-01-01T00:00:00.000Z',
+    };
+    const expiredPromo = {
+      ...promo,
+      id: 'expired-1',
+      customerDiscoverable: true,
+      startsAt: '2020-01-01T00:00:00.000Z',
+      endsAt: '2025-01-01T00:00:00.000Z',
+    };
+
+    it('marks eligible promo as eligible=true', async () => {
+      repo.listDiscoverableCandidates.mockResolvedValue([eligiblePromo]);
+      const { items } = await service.listDiscoverableForCustomer('acc-1', NOW);
+      expect(items).toHaveLength(1);
+      expect(items[0]?.eligible).toBe(true);
+    });
+
+    it('marks upcoming promo as eligible=false', async () => {
+      repo.listDiscoverableCandidates.mockResolvedValue([upcomingPromo]);
+      const { items } = await service.listDiscoverableForCustomer('acc-1', NOW);
+      expect(items).toHaveLength(1);
+      expect(items[0]?.eligible).toBe(false);
+      expect(items[0]?.id).toBe('upcoming-1');
+    });
+
+    it('marks expired promo as eligible=false', async () => {
+      repo.listDiscoverableCandidates.mockResolvedValue([expiredPromo]);
+      const { items } = await service.listDiscoverableForCustomer('acc-1', NOW);
+      expect(items).toHaveLength(1);
+      expect(items[0]?.eligible).toBe(false);
+      expect(items[0]?.id).toBe('expired-1');
+    });
+
+    it('orders eligible first, then upcoming, then expired', async () => {
+      repo.listDiscoverableCandidates.mockResolvedValue([
+        expiredPromo,
+        upcomingPromo,
+        eligiblePromo,
+      ]);
+      const { items } = await service.listDiscoverableForCustomer('acc-1', NOW);
+      expect(items).toHaveLength(3);
+      expect(items[0]?.id).toBe('eligible-1');
+      expect(items[1]?.id).toBe('upcoming-1');
+      expect(items[2]?.id).toBe('expired-1');
+    });
+
+    it('includes eligibility literal alongside eligible boolean', async () => {
+      repo.listDiscoverableCandidates.mockResolvedValue([eligiblePromo]);
+      const { items } = await service.listDiscoverableForCustomer('acc-1', NOW);
+      expect(items[0]?.eligibility).toBe('DISCOVERABLE');
+      expect(items[0]?.eligible).toBe(true);
+    });
+
+    it('skips promotions with invalid configured values', async () => {
+      repo.listDiscoverableCandidates.mockResolvedValue([
+        { ...eligiblePromo, id: 'invalid-1', value: 0 },
+      ]);
+      const { items } = await service.listDiscoverableForCustomer('acc-1', NOW);
+      expect(items).toEqual([]);
+    });
+  });
 });

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createUuidV7 } from '../../../common/utils/uuid-v7';
 import { AccountRepository } from '../../identity/account.repository';
 import { authAccountBlocked, authInvalidToken } from '../domain/auth.errors';
+import type { AuthAudience } from '../domain/auth-audience';
 import type {
   AuthChannel,
   DeviceMetadata,
@@ -30,6 +31,7 @@ export class AuthService {
     identifier: string;
     purpose: OtpPurpose;
     ip: string;
+    audience?: AuthAudience | null;
   }): Promise<{ accepted: true }> {
     await this.otp.request(input);
     return { accepted: true };
@@ -42,6 +44,7 @@ export class AuthService {
     code: string;
     device: DeviceMetadata;
     ip: string;
+    audience?: AuthAudience | null;
   }): Promise<TokenPair> {
     const identifier = await this.otp.consume(input);
     const existing = await this.accounts.findByIdentifier(

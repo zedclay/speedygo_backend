@@ -20,6 +20,7 @@ import {
   DriverCurrentDeliveryResponseDto,
 } from './dto/driver-delivery-response.dto';
 import { ConfirmPickupDto } from './dto/confirm-pickup.dto';
+import { CompleteDeliveryDto } from './dto/complete-delivery.dto';
 
 @ApiTags('driver-delivery')
 @ApiBearerAuth()
@@ -110,13 +111,20 @@ export class DriverDeliveryController {
   @ApiOperation({
     summary: 'ARRIVED_CUSTOMER → DELIVERED when completion is eligible',
     description:
-      'COD requires Payment SUCCEEDED plus CodCollection COLLECTED (exact amount match). ELECTRONIC requires SUCCEEDED Payment. Proofless MVP: no DeliveryProof. Creates exactly one DriverEarning (EARNED, unpaid) from OrderFinancialSnapshot.driverRemunerationMinor. Releases the assignment. Fulfillment stays READY.',
+      'COD requires Payment SUCCEEDED plus CodCollection COLLECTED (exact amount match). ELECTRONIC requires SUCCEEDED Payment. ' +
+      'CU036: when a pending DeliveryProof exists, deliveryCode + assignmentId + assignmentVersion are required; legacy deliveries without a proof row remain body-optional. ' +
+      'Creates exactly one DriverEarning (EARNED, unpaid) from OrderFinancialSnapshot.driverRemunerationMinor. Releases the assignment. Fulfillment stays READY.',
   })
   @ApiOkResponse({ type: DriverCurrentDeliveryResponseDto })
-  completeDelivery(@CurrentPrincipal() principal: AuthenticatedPrincipal) {
+  completeDelivery(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Body() body?: CompleteDeliveryDto,
+  ) {
     return this.workflow.performAction(
       principal.accountId,
       DRIVER_DELIVERY_ACTION_COMPLETE_DELIVERY,
+      undefined,
+      body,
     );
   }
 }

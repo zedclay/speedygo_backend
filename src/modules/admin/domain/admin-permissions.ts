@@ -11,7 +11,15 @@ export const ADMIN_PERMISSIONS = Object.freeze({
   DRIVERS_VERIFY: 'drivers.verify',
   DRIVERS_SUSPEND: 'drivers.suspend',
   CUSTOMERS_READ: 'customers.read',
+  /** Customer Account ACTIVE↔SUSPENDED — not implied by customers.read. */
+  CUSTOMERS_SUSPEND: 'customers.suspend',
+  /** Create CustomerInternalNote — not implied by read/suspend. */
+  CUSTOMERS_NOTES_MANAGE: 'customers.notes.manage',
   ORDERS_READ: 'orders.read',
+  /** Admin offer-only driver assign (A044) — not implied by orders.read. */
+  ORDERS_ASSIGN: 'orders.assign',
+  /** Admin early-window order cancel (A047) — not implied by orders.read. */
+  ORDERS_CANCEL: 'orders.cancel',
   PAYMENTS_READ: 'payments.read',
   REFUNDS_READ: 'refunds.read',
   REFUNDS_MANAGE: 'refunds.manage',
@@ -42,6 +50,11 @@ export const ADMIN_PERMISSIONS = Object.freeze({
   COMMERCE_VERTICALS_MANAGE: 'commerce.verticals.manage',
   STOREFRONT_COVERS_MANAGE: 'storefront.covers.manage',
   PRODUCT_IMAGES_MANAGE: 'product.images.manage',
+  /** Admin RBAC management (docs/architecture/ADMIN_RBAC_MANAGEMENT.md). */
+  ADMINS_READ: 'admins.read',
+  ADMINS_MANAGE: 'admins.manage',
+  ROLES_READ: 'roles.read',
+  ROLES_MANAGE: 'roles.manage',
 } as const);
 
 export type AdminPermissionCode =

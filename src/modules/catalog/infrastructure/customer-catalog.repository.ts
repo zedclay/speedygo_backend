@@ -5,7 +5,10 @@ import {
   type SpeedyGoDb,
 } from '../../../infrastructure/database/database.module';
 import { customerCoverImagePath } from '../../../infrastructure/storage/domain/cover-media.policy';
-import { customerProductImagePath } from '../../../infrastructure/storage/domain/product-image.policy';
+import {
+  customerProductGalleryImagePath,
+  customerProductImagePath,
+} from '../../../infrastructure/storage/domain/product-image.policy';
 import type { OpenNowLocalParts } from '../../merchants/domain/opening-hours.open-now-filter';
 import { customerSearchQueryInvalid } from '../domain/customer-catalog.errors';
 import { CUSTOMER_CATALOG_SEARCH_MIN_LENGTH } from '../domain/customer-catalog.policy';
@@ -636,7 +639,7 @@ export class CustomerCatalogRepository {
         INNER JOIN categories c ON c.id = p.category_id
         INNER JOIN merchant_branches b ON b.id = p.merchant_branch_id
         INNER JOIN merchants m ON m.id = b.merchant_id
-        LEFT JOIN product_images pi ON pi.product_id = p.id
+        LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_cover = true
         WHERE p.merchant_branch_id = ${input.branchId}::uuid
           AND m.status = 'ACTIVE'
           AND m.verified_at IS NOT NULL
@@ -700,7 +703,7 @@ export class CustomerCatalogRepository {
         INNER JOIN categories c ON c.id = p.category_id
         INNER JOIN merchant_branches b ON b.id = p.merchant_branch_id
         INNER JOIN merchants m ON m.id = b.merchant_id
-        LEFT JOIN product_images pi ON pi.product_id = p.id
+        LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_cover = true
         WHERE p.merchant_branch_id = ${input.branchId}::uuid
           AND p.category_id = ${input.categoryId}::uuid
           AND m.status = 'ACTIVE'
@@ -740,7 +743,7 @@ export class CustomerCatalogRepository {
         INNER JOIN categories c ON c.id = p.category_id
         INNER JOIN merchant_branches b ON b.id = p.merchant_branch_id
         INNER JOIN merchants m ON m.id = b.merchant_id
-        LEFT JOIN product_images pi ON pi.product_id = p.id
+        LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_cover = true
         WHERE p.id = ${productId}::uuid
           AND p.merchant_branch_id = ${branchId}::uuid
           AND m.status = 'ACTIVE'
@@ -762,8 +765,13 @@ export class CustomerCatalogRepository {
       return null;
     }
 
+    // C09: load full gallery (cover + extras in sortOrder) for the detail view.
+    const galleryImages = await this.loadAllProductImages(
+      product.productId,
+      product.branchId,
+    );
     const optionGroups = await this.loadOptionGroups(product.productId);
-    return { ...product, optionGroups };
+    return { ...product, images: galleryImages, optionGroups };
   }
 
   async search(input: {
@@ -876,7 +884,7 @@ export class CustomerCatalogRepository {
           INNER JOIN merchant_branches b ON b.id = p.merchant_branch_id
           INNER JOIN merchants m ON m.id = b.merchant_id
           LEFT JOIN merchant_branch_covers cov ON cov.branch_id = b.id
-          LEFT JOIN product_images pi ON pi.product_id = p.id
+          LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_cover = true
           WHERE m.status = 'ACTIVE'
             AND m.verified_at IS NOT NULL
             AND length(btrim(m.name)) > 0
@@ -936,6 +944,28 @@ export class CustomerCatalogRepository {
       });
     }
     return { items, total, limit: input.limit, offset: input.offset };
+  }
+
+  /**
+   * C09: load all gallery images for a product in display order (cover first).
+   * Returns authenticated Customer paths, one per image row. Empty array when
+   * no images are bound.
+   */
+  private async loadAllProductImages(
+    productId: string,
+    branchId: string,
+  ): Promise<string[]> {
+    const rows = await orm(this.db()).ProductImage.where({ productId }).all();
+    return rows
+      .sort(
+        (a, b) =>
+          Number(a.sortOrder) - Number(b.sortOrder) ||
+          String(a.createdAt).localeCompare(String(b.createdAt)) ||
+          String(a.id).localeCompare(String(b.id)),
+      )
+      .map((row) =>
+        customerProductGalleryImagePath(branchId, productId, String(row.id)),
+      );
   }
 
   private async loadOptionGroups(
@@ -1040,6 +1070,12 @@ export class CustomerCatalogRepository {
   }): CustomerProductSummary {
     const productId = String(row.product_id);
     const branchId = String(row.branch_id);
+    const imageUrl =
+      row.image_object_id === null ||
+      row.image_object_id === undefined ||
+      String(row.image_object_id).length === 0
+        ? null
+        : customerProductImagePath(branchId, productId);
     return {
       productId,
       branchId,
@@ -1050,12 +1086,10 @@ export class CustomerCatalogRepository {
           ? null
           : String(row.description),
       priceMinor: moneyMinorToDecimalString(row.price_minor),
-      imageUrl:
-        row.image_object_id === null ||
-        row.image_object_id === undefined ||
-        String(row.image_object_id).length === 0
-          ? null
-          : customerProductImagePath(branchId, productId),
+      imageUrl,
+      // C09: for list responses derive images from the cover only.
+      // Detail responses replace images via loadAllProductImages.
+      images: imageUrl !== null ? [imageUrl] : [],
     };
   }
 
