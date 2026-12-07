@@ -118,11 +118,11 @@ export class DriverDeliveryService {
       arrivedCustomerAt: detail.arrivedCustomerAt,
       deliveredAt: detail.deliveredAt,
       deliveryProofRequired,
-      pickupLatitude: detail.pickup.latitude,
-      pickupLongitude: detail.pickup.longitude,
-      dropoffLatitude: detail.dropoff.latitude,
-      dropoffLongitude: detail.dropoff.longitude,
-      dropoffAddressText: detail.dropoff.addressText,
+      pickupLatitude: detail.pickup?.latitude ?? null,
+      pickupLongitude: detail.pickup?.longitude ?? null,
+      dropoffLatitude: detail.dropoff?.latitude ?? null,
+      dropoffLongitude: detail.dropoff?.longitude ?? null,
+      dropoffAddressText: detail.dropoff?.addressText ?? null,
     };
   }
 
@@ -434,11 +434,11 @@ export class DriverDeliveryService {
       arrivedCustomerAt: detail.arrivedCustomerAt,
       deliveredAt: detail.deliveredAt,
       deliveryProofRequired: false,
-      pickupLatitude: detail.pickup.latitude,
-      pickupLongitude: detail.pickup.longitude,
-      dropoffLatitude: detail.dropoff.latitude,
-      dropoffLongitude: detail.dropoff.longitude,
-      dropoffAddressText: detail.dropoff.addressText,
+      pickupLatitude: detail.pickup?.latitude ?? null,
+      pickupLongitude: detail.pickup?.longitude ?? null,
+      dropoffLatitude: detail.dropoff?.latitude ?? null,
+      dropoffLongitude: detail.dropoff?.longitude ?? null,
+      dropoffAddressText: detail.dropoff?.addressText ?? null,
     };
   }
 
