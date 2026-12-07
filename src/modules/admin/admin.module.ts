@@ -13,6 +13,7 @@ import { MatchingModule } from '../matching/matching.module';
 import { MerchantsModule } from '../merchants/merchants.module';
 import { MerchantSettlementsModule } from '../merchant-settlements/merchant-settlements.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { OrdersModule } from '../orders/orders.module';
 import { PromotionsModule } from '../promotions/promotions.module';
 import { RefundsModule } from '../refunds/refunds.module';
 import { TrackingModule } from '../tracking/tracking.module';
@@ -62,6 +63,7 @@ import { AdminDeliveryZoneController } from '../delivery-pricing/presentation/ht
     DriversModule,
     TrackingModule,
     MatchingModule,
+    OrdersModule,
     RefundsModule,
     CodModule,
     MerchantSettlementsModule,

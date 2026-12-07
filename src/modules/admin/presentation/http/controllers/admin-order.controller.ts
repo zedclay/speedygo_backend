@@ -19,6 +19,7 @@ import { CurrentAdmin } from '../../decorators/current-admin.decorator';
 import { AdminGuard } from '../../guards/admin.guard';
 import {
   AdminAssignOfferDto,
+  AdminCancelOrderDto,
   AdminStatusListQueryDto,
 } from '../dto/admin.dto';
 
@@ -60,5 +61,21 @@ export class AdminOrderController {
     @Body() body: AdminAssignOfferDto,
   ) {
     return this.commands.assignOffer(admin, id, body.driverId, body.reason);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @RequirePermissions(ADMIN_PERMISSIONS.ORDERS_CANCEL)
+  @ApiOperation({
+    summary: 'Admin early-window order cancel (A047)',
+    description:
+      'Cancels CREATED + PENDING_ACCEPTANCE Orders with no Delivery/CodCollection. Cancel ≠ refund execution. Electronic SUCCEEDED couples a paid-terminal Refund intent only. Not implied by orders.read.',
+  })
+  cancel(
+    @CurrentAdmin() admin: CurrentAdminContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AdminCancelOrderDto,
+  ) {
+    return this.commands.cancelOrder(admin, id, body.reason);
   }
 }

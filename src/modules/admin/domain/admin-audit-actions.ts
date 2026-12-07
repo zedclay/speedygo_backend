@@ -53,8 +53,9 @@ export const ADMIN_AUDIT_ACTIONS = Object.freeze({
   CUSTOMER_SUSPEND: 'customer.suspend',
   CUSTOMER_REACTIVATE: 'customer.reactivate',
   CUSTOMER_INTERNAL_NOTE: 'customer.internal_note',
-  /** Admin Order Operations v1.0 — offer-only assign. */
+  /** Admin Order Operations v1.0 — offer-only assign + early-window cancel. */
   ORDER_ASSIGN_OFFER: 'order.assign_offer',
+  ORDER_CANCEL: 'order.cancel',
   /** Admin RBAC management (docs/architecture/ADMIN_RBAC_MANAGEMENT.md). */
   ADMIN_PROFILE_CREATE: 'admin.profile.create',
   ADMIN_PROFILE_UPDATE: 'admin.profile.update',

@@ -423,6 +423,15 @@ export class AdminAssignOfferDto {
   reason!: string;
 }
 
+/** Admin Order Operations v1.0 — early-window cancel (A047). */
+export class AdminCancelOrderDto {
+  @ApiProperty({ minLength: 1, maxLength: 255 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  reason!: string;
+}
+
 /** Optional audit-only note for customer suspend/reactivate (not shown to the customer). */
 export class AdminCustomerLifecycleDto {
   @ApiPropertyOptional({

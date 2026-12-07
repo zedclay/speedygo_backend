@@ -26,6 +26,8 @@ export const PAID_TERMINAL_REASON_MERCHANT_REJECT =
   'Merchant rejected before acceptance; refund workflow required';
 export const PAID_TERMINAL_REASON_LATE_SUCCESS =
   'Late verified Payment success after Order terminal; refund workflow required';
+export const PAID_TERMINAL_REASON_ADMIN_CANCEL =
+  'Admin cancelled before Merchant acceptance; refund workflow required';
 
 function containsForbiddenReasonChars(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {
