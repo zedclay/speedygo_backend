@@ -39,6 +39,21 @@ export class DriverCurrentDeliveryResponseDto {
       'CU036: true when a pending Customer receipt PIN is required for complete-delivery',
   })
   deliveryProofRequired!: boolean;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  pickupLatitude!: number | null;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  pickupLongitude!: number | null;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  dropoffLatitude!: number | null;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  dropoffLongitude!: number | null;
+
+  @ApiPropertyOptional({ nullable: true, type: String })
+  dropoffAddressText!: string | null;
 }
 
 export class CurrentDriverDeliveryResponseDto {

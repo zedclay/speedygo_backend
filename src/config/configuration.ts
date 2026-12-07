@@ -101,6 +101,11 @@ export default () => ({
   },
   tracking: {
     locationTtlMs: int(process.env.TRACKING_LOCATION_TTL_MS, 600_000),
+    // Customer LIVE vs STALE freshness (independent of matching offer eligibility).
+    locationMaxAgeMs: int(
+      process.env.TRACKING_LOCATION_MAX_AGE_MS,
+      int(process.env.MATCHING_LOCATION_MAX_AGE_MS, 45_000),
+    ),
     authRevalidationIntervalMs: int(
       process.env.TRACKING_AUTH_REVALIDATION_INTERVAL_MS,
       15_000,
@@ -170,5 +175,7 @@ export default () => ({
   },
   maps: {
     googleApiKey: process.env.GOOGLE_MAPS_API_KEY ?? '',
+    /** Server-only Geoapify Routing. Never dart-define or return to clients. */
+    geoapifyApiKey: process.env.GEOAPIFY_API_KEY ?? '',
   },
 });

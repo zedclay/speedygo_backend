@@ -6,6 +6,7 @@ export const GEO_ERROR_CODES = {
   GEO_COMMUNE_WILAYA_MISMATCH: 'GEO_COMMUNE_WILAYA_MISMATCH',
   GEO_LOCATION_INVALID: 'GEO_LOCATION_INVALID',
   GEO_GEOCODING_NOT_CONFIGURED: 'GEO_GEOCODING_NOT_CONFIGURED',
+  GEO_ROUTING_NOT_CONFIGURED: 'GEO_ROUTING_NOT_CONFIGURED',
 } as const;
 
 export type GeoErrorCode =
@@ -52,6 +53,14 @@ export function geoGeocodingNotConfigured(): GeoError {
   return new GeoError(
     GEO_ERROR_CODES.GEO_GEOCODING_NOT_CONFIGURED,
     'Address search and reverse geocoding are not configured',
+    503,
+  );
+}
+
+export function geoRoutingNotConfigured(): GeoError {
+  return new GeoError(
+    GEO_ERROR_CODES.GEO_ROUTING_NOT_CONFIGURED,
+    'Road routing is not configured',
     503,
   );
 }

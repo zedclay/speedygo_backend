@@ -171,3 +171,55 @@ export class PlaceDetailsResponseDto {
   @ApiProperty()
   longitude!: number;
 }
+
+export class RouteQueryDto {
+  @ApiProperty({ example: 35.1938 })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  fromLatitude!: number;
+
+  @ApiProperty({ example: -0.6415 })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  fromLongitude!: number;
+
+  @ApiProperty({ example: 35.1875 })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  toLatitude!: number;
+
+  @ApiProperty({ example: -0.635 })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  toLongitude!: number;
+}
+
+export class RouteCoordinateDto {
+  @ApiProperty()
+  latitude!: number;
+
+  @ApiProperty()
+  longitude!: number;
+}
+
+export class RouteResponseDto {
+  @ApiProperty()
+  configured!: boolean;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  distanceMeters!: number | null;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  durationSeconds!: number | null;
+
+  @ApiProperty({ type: [RouteCoordinateDto] })
+  coordinates!: RouteCoordinateDto[];
+}

@@ -5,6 +5,7 @@ import {
   geoCommuneWilayaMismatch,
   geoGeocodingNotConfigured,
   geoLocationInvalid,
+  geoRoutingNotConfigured,
   geoWilayaNotFound,
 } from '../domain/geo.errors';
 import {
@@ -26,6 +27,10 @@ export class GeoService {
     return (this.config.get<string>('maps.googleApiKey') ?? '').trim();
   }
 
+  private geoapifyApiKey(): string {
+    return (this.config.get<string>('maps.geoapifyApiKey') ?? '').trim();
+  }
+
   /** Server Places/Geocoding only. Never log or return the key. */
   private async googleFetch(url: string, init: RequestInit): Promise<Response> {
     const controller = new AbortController();
@@ -34,6 +39,23 @@ export class GeoService {
       return await fetch(url, { ...init, signal: controller.signal });
     } catch {
       throw geoLocationInvalid('Address search provider request failed');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Server Geoapify Routing only. Never log or return the key. */
+  private async geoapifyFetch(url: string): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
+    try {
+      return await fetch(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+    } catch {
+      throw geoLocationInvalid('Routing provider request failed');
     } finally {
       clearTimeout(timer);
     }
@@ -353,4 +375,132 @@ export class GeoService {
       longitude,
     };
   }
+
+  /**
+   * Road route via Geoapify Routing (server key only).
+   * Official: GET https://api.geoapify.com/v1/routing
+   * Clients must not call Geoapify directly. Does not invent geometry.
+   */
+  async routeDrive(input: {
+    fromLatitude: number;
+    fromLongitude: number;
+    toLatitude: number;
+    toLongitude: number;
+  }): Promise<{
+    configured: boolean;
+    distanceMeters: number | null;
+    durationSeconds: number | null;
+    coordinates: Array<{ latitude: number; longitude: number }>;
+  }> {
+    const points = [
+      input.fromLatitude,
+      input.fromLongitude,
+      input.toLatitude,
+      input.toLongitude,
+    ];
+    for (const value of points) {
+      if (!Number.isFinite(value)) {
+        throw geoLocationInvalid('Route coordinates are invalid');
+      }
+    }
+    if (
+      input.fromLatitude < -90 ||
+      input.fromLatitude > 90 ||
+      input.toLatitude < -90 ||
+      input.toLatitude > 90 ||
+      input.fromLongitude < -180 ||
+      input.fromLongitude > 180 ||
+      input.toLongitude < -180 ||
+      input.toLongitude > 180
+    ) {
+      throw geoLocationInvalid('Route coordinates are outside the allowed range');
+    }
+    const key = this.geoapifyApiKey();
+    if (!key) {
+      throw geoRoutingNotConfigured();
+    }
+    const waypoints = `${input.fromLatitude},${input.fromLongitude}|${input.toLatitude},${input.toLongitude}`;
+    const url = new URL('https://api.geoapify.com/v1/routing');
+    url.searchParams.set('waypoints', waypoints);
+    url.searchParams.set('mode', 'drive');
+    url.searchParams.set('apiKey', key);
+    const response = await this.geoapifyFetch(url.toString());
+    if (!response.ok) {
+      throw geoLocationInvalid('Routing provider request failed');
+    }
+    const body = (await response.json()) as {
+      features?: Array<{
+        geometry?: { type?: string; coordinates?: unknown };
+        properties?: { distance?: number; time?: number };
+      }>;
+    };
+    const feature = body.features?.[0];
+    if (!feature) {
+      return {
+        configured: true,
+        distanceMeters: null,
+        durationSeconds: null,
+        coordinates: [],
+      };
+    }
+    const coordinates = flattenGeoJsonLine(
+      feature.geometry?.type,
+      feature.geometry?.coordinates,
+    );
+    const distanceMeters =
+      typeof feature.properties?.distance === 'number' &&
+      Number.isFinite(feature.properties.distance)
+        ? feature.properties.distance
+        : null;
+    const durationSeconds =
+      typeof feature.properties?.time === 'number' &&
+      Number.isFinite(feature.properties.time)
+        ? feature.properties.time
+        : null;
+    return {
+      configured: true,
+      distanceMeters,
+      durationSeconds,
+      coordinates,
+    };
+  }
+}
+
+/** GeoJSON LineString / MultiLineString coordinates are [lon, lat]. */
+function flattenGeoJsonLine(
+  type: string | undefined,
+  coordinates: unknown,
+): Array<{ latitude: number; longitude: number }> {
+  const out: Array<{ latitude: number; longitude: number }> = [];
+  const pushPair = (pair: unknown) => {
+    if (!Array.isArray(pair) || pair.length < 2) {
+      return;
+    }
+    const lon = pair[0];
+    const lat = pair[1];
+    if (typeof lon !== 'number' || typeof lat !== 'number') {
+      return;
+    }
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
+      return;
+    }
+    out.push({ latitude: lat, longitude: lon });
+  };
+  if (type === 'LineString' && Array.isArray(coordinates)) {
+    for (const pair of coordinates) {
+      pushPair(pair);
+    }
+    return out;
+  }
+  if (type === 'MultiLineString' && Array.isArray(coordinates)) {
+    for (const line of coordinates) {
+      if (!Array.isArray(line)) {
+        continue;
+      }
+      for (const pair of line) {
+        pushPair(pair);
+      }
+    }
+  }
+  return out;
 }

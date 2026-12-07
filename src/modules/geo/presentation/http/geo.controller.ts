@@ -17,6 +17,8 @@ import {
   PlaceDetailsResponseDto,
   ReverseGeocodeQueryDto,
   ReverseGeocodeResponseDto,
+  RouteQueryDto,
+  RouteResponseDto,
   WilayaListResponseDto,
 } from './dto/geo.dto';
 
@@ -109,6 +111,26 @@ export class GeoController {
       placeId: query.placeId,
       language: query.language,
       sessionToken: query.sessionToken,
+    });
+  }
+
+  @Get('routing')
+  @ApiOperation({
+    summary: 'Road route between two points',
+    description:
+      'Authenticated. Proxies Geoapify Routing with a server-only key. Returns 503 GEO_ROUTING_NOT_CONFIGURED when GEOAPIFY_API_KEY is empty. Clients must cache geometry and avoid requesting a new route on every GPS tick.',
+  })
+  @ApiOkResponse({ type: RouteResponseDto })
+  @ApiResponse({
+    status: 503,
+    description: GEO_ERROR_CODES.GEO_ROUTING_NOT_CONFIGURED,
+  })
+  route(@Query() query: RouteQueryDto) {
+    return this.geo.routeDrive({
+      fromLatitude: query.fromLatitude,
+      fromLongitude: query.fromLongitude,
+      toLatitude: query.toLatitude,
+      toLongitude: query.toLongitude,
     });
   }
 }

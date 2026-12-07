@@ -282,8 +282,8 @@ export class TrackingService {
       };
     }
     const maxAgeMs = this.config.get<number>(
-      'matching.locationMaxAgeMs',
-      45_000,
+      'tracking.locationMaxAgeMs',
+      this.config.get<number>('matching.locationMaxAgeMs', 45_000),
     );
     const status = trackingStatusFor({
       assignedDriverId: activeDriverId,
