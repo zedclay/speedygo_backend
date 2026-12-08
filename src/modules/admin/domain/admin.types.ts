@@ -120,6 +120,123 @@ export type AdminOrderListItem = {
   completedAt: string | null;
 };
 
+/** Immutable OrderFinancialSnapshot fields for Admin order detail (string minor units). */
+export type AdminOrderFinancialSnapshot = {
+  currency: string;
+  grossMerchandiseSubtotalMinor: string;
+  merchantDiscountMinor: string;
+  platformDiscountMinor: string;
+  totalDiscountMinor: string;
+  commissionBaseMinor: string;
+  merchantCommissionRateBps: number;
+  merchantCommissionAmountMinor: string;
+  merchantNetAmountMinor: string;
+  customerDeliveryFeeMinor: string;
+  driverRemunerationMinor: string;
+  speedyGoDeliveryShareMinor: string;
+  serviceFeeMinor: string;
+  customerPayableMinor: string;
+  commissionRuleId: string;
+  pricingRuleId: string;
+  createdAt: string;
+};
+
+export type AdminOrderDetail = AdminOrderListItem & {
+  customerFullName: string | null;
+  customerAvatarUrl: string | null;
+  merchantName: string | null;
+  merchantBranchName: string | null;
+  customerPayableMinor: string | null;
+  currency: string | null;
+  items: Array<{
+    id: string;
+    productId: string | null;
+    productNameSnapshot: string;
+    quantity: number;
+    unitPriceMinor: string;
+    lineTotalMinor: string;
+    options: Array<{
+      optionNameSnapshot: string;
+      additionalPriceMinor: string;
+    }>;
+  }>;
+  financial: AdminOrderFinancialSnapshot | null;
+  deliveryAddress: {
+    addressText: string;
+    latitude: number;
+    longitude: number;
+    instructions: string | null;
+  } | null;
+  payment: {
+    id: string;
+    method: string;
+    status: string;
+    amountMinor: string;
+    currency: string;
+  } | null;
+  customer: {
+    id: string;
+    fullName: string;
+    avatarUrl: string | null;
+    phone: string | null;
+  } | null;
+  merchant: {
+    merchantId: string;
+    merchantName: string;
+    publicReference: string;
+    branchId: string;
+    branchName: string;
+    phone: string;
+    addressText: string;
+    wilayaCode: string | null;
+  } | null;
+  driver: {
+    driverId: string;
+    fullName: string;
+    assignmentStatus: string;
+    deliveryStatus: string;
+  } | null;
+  delivery: { id: string; status: string } | null;
+  timeline: Array<{
+    source: 'ORDER_STATUS' | 'DELIVERY';
+    eventType: string;
+    actorType: string | null;
+    fromStatus: string | null;
+    toStatus: string | null;
+    occurredAt: string;
+    driverId: string | null;
+    driverFullName: string | null;
+  }>;
+};
+
+
+export type AdminMerchantBranchStoreItem = {
+  id: string;
+  merchantId: string;
+  name: string;
+  phone: string;
+  addressText: string;
+  wilayaCode: string | null;
+  communeId: number | null;
+  /** Branch operationalStatus — distinct from Merchant.status. */
+  operationalStatus: string;
+  description: string | null;
+  nameAr: string | null;
+  publicEmail: string | null;
+  availability: {
+    hoursConfigured: boolean;
+    acceptingOrders: boolean;
+    availabilityMode: string;
+    effectiveMode: string;
+    closedUntil: string | null;
+    reasonCode: string | null;
+    customerMessage: string | null;
+    timezone: string;
+    currentClosesAt: string | null;
+    nextOpenAt: string | null;
+  };
+};
+
 export type AdminPaymentListItem = {
   id: string;
   orderId: string;

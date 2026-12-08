@@ -71,6 +71,8 @@ export class PaidTerminalRefundService {
       origin: RefundRequestOrigin;
       reason: string;
       internalNote?: string | null;
+      /** Set only for Admin early-window cancel paid-terminal coupling. */
+      requestedByAdminId?: string | null;
     },
   ): Promise<PaidTerminalRefundIntentView> {
     if (!isPaidTerminalRefundOrigin(input.origin)) {
@@ -165,6 +167,11 @@ export class PaidTerminalRefundService {
       return this.toIntentView(reuse, false);
     }
 
+    const requestedByAdminId =
+      input.origin === 'ADMIN_ORDER_CANCELLATION'
+        ? (input.requestedByAdminId ?? null)
+        : null;
+
     try {
       const created = await this.refunds.createRefund(
         {
@@ -176,7 +183,7 @@ export class PaidTerminalRefundService {
           reason: input.reason.slice(0, 255),
           internalNote: input.internalNote ?? null,
           requestOrigin: input.origin,
-          requestedByAdminId: null,
+          requestedByAdminId,
           paidTerminalIntentKey: intentKey,
         },
         tx,
@@ -231,7 +238,10 @@ export class PaidTerminalRefundService {
         'Existing paid-terminal intent key maps to a non-automatic Refund origin',
       );
     }
-    if (existing.requestedByAdminId !== null) {
+    if (
+      existing.requestedByAdminId !== null &&
+      existing.requestOrigin !== 'ADMIN_ORDER_CANCELLATION'
+    ) {
       throw orderCancellationRefundRequired(
         'Existing paid-terminal Refund must not carry an Admin actor',
       );

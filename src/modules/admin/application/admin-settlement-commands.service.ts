@@ -6,6 +6,10 @@ import type {
   MerchantSettlementLineRecord,
   MerchantSettlementRecord,
 } from '../../merchant-settlements/domain/merchant-settlement.types';
+import {
+  SETTLEMENT_STATUS_DRAFT,
+  SETTLEMENT_STATUS_FINALIZED,
+} from '../../merchant-settlements/domain/merchant-settlement.types';
 import { NotificationService } from '../../notifications/application/notification.service';
 import {
   ADMIN_AUDIT_ACTIONS,
@@ -133,25 +137,38 @@ export class AdminSettlementCommandsService {
 
   async finalize(admin: CurrentAdminContext, settlementId: string) {
     const result = await this.prisma.getDb().transaction(async (tx) => {
+      const before = await tx.orm.public.MerchantSettlement.where({
+        id: settlementId,
+      }).first();
       const settlement = await this.settlements.finalizeInTx(tx, {
         settlementId,
         adminId: admin.adminProfileId,
       });
       const api = settlementRecordForApi(settlement);
-      await this.audit.recordInTx(tx, {
-        adminId: admin.adminProfileId,
-        action: ADMIN_AUDIT_ACTIONS.SETTLEMENT_FINALIZE,
-        targetType: ADMIN_AUDIT_TARGET_TYPES.MERCHANT_SETTLEMENT,
-        targetId: settlementId,
-        afterJson: api,
-        sessionId: admin.sessionId,
+      // Audit only on actual DRAFT → FINALIZED transition. Idempotent
+      // re-finalize (already FINALIZED) must not duplicate audit rows;
+      // ledger posting remains idempotent by reference.
+      const transitioned =
+        before?.status === SETTLEMENT_STATUS_DRAFT &&
+        settlement.status === SETTLEMENT_STATUS_FINALIZED;
+      if (transitioned) {
+        await this.audit.recordInTx(tx, {
+          adminId: admin.adminProfileId,
+          action: ADMIN_AUDIT_ACTIONS.SETTLEMENT_FINALIZE,
+          targetType: ADMIN_AUDIT_TARGET_TYPES.MERCHANT_SETTLEMENT,
+          targetId: settlementId,
+          afterJson: api,
+          sessionId: admin.sessionId,
+        });
+      }
+      return { settlement, api, transitioned };
+    });
+    if (result.transitioned) {
+      await this.notifications.notifySettlementFinalized({
+        settlementId: result.settlement.id,
+        merchantId: result.settlement.merchantId,
       });
-      return { settlement, api };
-    });
-    await this.notifications.notifySettlementFinalized({
-      settlementId: result.settlement.id,
-      merchantId: result.settlement.merchantId,
-    });
+    }
     return result.api;
   }
 }
