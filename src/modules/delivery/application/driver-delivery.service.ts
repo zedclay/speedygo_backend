@@ -69,6 +69,11 @@ export type DriverCurrentDeliveryView = {
   deliveredAt: string | null;
   /** CU036: true when a pending Customer receipt PIN must be supplied. */
   deliveryProofRequired: boolean;
+  pickupLatitude: number | null;
+  pickupLongitude: number | null;
+  dropoffLatitude: number | null;
+  dropoffLongitude: number | null;
+  dropoffAddressText: string | null;
 };
 
 @Injectable()
@@ -113,6 +118,11 @@ export class DriverDeliveryService {
       arrivedCustomerAt: detail.arrivedCustomerAt,
       deliveredAt: detail.deliveredAt,
       deliveryProofRequired,
+      pickupLatitude: detail.pickup?.latitude ?? null,
+      pickupLongitude: detail.pickup?.longitude ?? null,
+      dropoffLatitude: detail.dropoff?.latitude ?? null,
+      dropoffLongitude: detail.dropoff?.longitude ?? null,
+      dropoffAddressText: detail.dropoff?.addressText ?? null,
     };
   }
 
@@ -424,6 +434,11 @@ export class DriverDeliveryService {
       arrivedCustomerAt: detail.arrivedCustomerAt,
       deliveredAt: detail.deliveredAt,
       deliveryProofRequired: false,
+      pickupLatitude: detail.pickup?.latitude ?? null,
+      pickupLongitude: detail.pickup?.longitude ?? null,
+      dropoffLatitude: detail.dropoff?.latitude ?? null,
+      dropoffLongitude: detail.dropoff?.longitude ?? null,
+      dropoffAddressText: detail.dropoff?.addressText ?? null,
     };
   }
 

@@ -86,7 +86,10 @@ export function configureApp(app: INestApplication): void {
       'tracking.authRevalidationIntervalMs',
       15_000,
     ),
-    locationMaxAgeMs: config.get<number>('matching.locationMaxAgeMs', 45_000),
+    locationMaxAgeMs: config.get<number>(
+      'tracking.locationMaxAgeMs',
+      config.get<number>('matching.locationMaxAgeMs', 45_000),
+    ),
   });
 
   // cross-origin: Admin Web / Flutter Web on another origin must be able to

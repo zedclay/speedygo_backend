@@ -86,7 +86,10 @@ describe('TrackingService', () => {
       { getClient: () => ({ set: redisSet }) } as never,
       {
         get: (key: string, fallback: number | string) => {
-          if (key === 'matching.locationMaxAgeMs') {
+          if (
+            key === 'tracking.locationMaxAgeMs' ||
+            key === 'matching.locationMaxAgeMs'
+          ) {
             return 45_000;
           }
           if (key === 'tracking.minUpdateIntervalMs') {
