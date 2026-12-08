@@ -5,6 +5,12 @@ import {
   type SpeedyGoDb,
 } from '../../../infrastructure/database/database.module';
 import { pgVarchar } from '../../../infrastructure/database/pg-values';
+import { OpeningHoursService } from '../../merchants/application/opening-hours.service';
+import type {
+  AvailabilityMode,
+  AvailabilityReasonCode,
+} from '../../merchants/domain/branch-availability.constants';
+import { resolveEffectiveMode } from '../../merchants/domain/branch-availability.evaluator';
 import { isVerificationReady } from '../../merchants/domain/merchant.policy';
 import { parsePromotionType } from '../../promotions/domain/promotion.policy';
 import { PROMOTION_KIND_FIXED_MINOR } from '../../promotions/domain/promotion.types';
@@ -14,6 +20,7 @@ import type {
   AdminCodRemittanceListItem,
   AdminDriverListItem,
   AdminListQuery,
+  AdminMerchantBranchStoreItem,
   AdminMerchantListItem,
   AdminMerchantQueueItem,
   AdminOrderListItem,
@@ -54,7 +61,10 @@ function adminPromotionListValue(
 
 @Injectable()
 export class AdminQueryRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly openingHours: OpeningHoursService,
+  ) {}
 
   private db(): SpeedyGoDb {
     return this.prisma.getDb();
@@ -103,6 +113,73 @@ export class AdminQueryRepository {
       publicReference: row.publicReference,
       createdAt: row.createdAt,
     };
+  }
+
+  async listMerchantBranchesStore(
+    merchantId: string,
+  ): Promise<{ items: AdminMerchantBranchStoreItem[] }> {
+    await this.getMerchant(merchantId);
+    const branches = await orm(this.db())
+      .MerchantBranch.where({ merchantId })
+      .orderBy((branch) => branch.createdAt.asc())
+      .all();
+    const now = new Date();
+    const items: AdminMerchantBranchStoreItem[] = [];
+    for (const branch of branches) {
+      const projection = await this.openingHours.getCustomerProjection(
+        branch.id,
+        now,
+      );
+      const override = await orm(this.db())
+        .MerchantBranchAvailabilityOverride.where({ branchId: branch.id })
+        .first();
+      const overrideSnapshot = override
+        ? {
+            mode: override.mode as AvailabilityMode,
+            reasonCode: (override.reasonCode ??
+              null) as AvailabilityReasonCode | null,
+            customerMessage: override.customerMessage ?? null,
+            closedUntil: override.closedUntil
+              ? new Date(override.closedUntil)
+              : null,
+            version: override.version,
+            updatedAt: override.updatedAt,
+          }
+        : null;
+      const resolved = resolveEffectiveMode(overrideSnapshot, now);
+      items.push({
+        id: branch.id,
+        merchantId: branch.merchantId,
+        name: branch.name,
+        phone: branch.phone,
+        addressText: branch.addressText,
+        wilayaCode: branch.wilayaCode ?? null,
+        communeId: branch.communeId ?? null,
+        operationalStatus: branch.operationalStatus,
+        description: branch.description ?? null,
+        nameAr: branch.nameAr ?? null,
+        publicEmail: branch.publicEmail ?? null,
+        availability: {
+          hoursConfigured: projection.hoursConfigured,
+          acceptingOrders: projection.isOpenNow,
+          availabilityMode: override?.mode ?? 'FOLLOW_SCHEDULE',
+          effectiveMode: resolved.effectiveMode,
+          closedUntil: override?.closedUntil
+            ? new Date(override.closedUntil).toISOString()
+            : null,
+          reasonCode: override?.reasonCode ?? null,
+          customerMessage: override?.customerMessage ?? null,
+          timezone: projection.timezone,
+          currentClosesAt: projection.currentClosesAt
+            ? new Date(projection.currentClosesAt).toISOString()
+            : null,
+          nextOpenAt: projection.nextOpenAt
+            ? new Date(projection.nextOpenAt).toISOString()
+            : null,
+        },
+      });
+    }
+    return { items };
   }
 
   /**

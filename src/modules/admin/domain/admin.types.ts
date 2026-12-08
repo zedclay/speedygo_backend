@@ -120,6 +120,34 @@ export type AdminOrderListItem = {
   completedAt: string | null;
 };
 
+
+export type AdminMerchantBranchStoreItem = {
+  id: string;
+  merchantId: string;
+  name: string;
+  phone: string;
+  addressText: string;
+  wilayaCode: string | null;
+  communeId: number | null;
+  /** Branch operationalStatus — distinct from Merchant.status. */
+  operationalStatus: string;
+  description: string | null;
+  nameAr: string | null;
+  publicEmail: string | null;
+  availability: {
+    hoursConfigured: boolean;
+    acceptingOrders: boolean;
+    availabilityMode: string;
+    effectiveMode: string;
+    closedUntil: string | null;
+    reasonCode: string | null;
+    customerMessage: string | null;
+    timezone: string;
+    currentClosesAt: string | null;
+    nextOpenAt: string | null;
+  };
+};
+
 export type AdminPaymentListItem = {
   id: string;
   orderId: string;
