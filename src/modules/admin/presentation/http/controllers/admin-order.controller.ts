@@ -42,7 +42,11 @@ export class AdminOrderController {
 
   @Get(':id')
   @RequirePermissions(ADMIN_PERMISSIONS.ORDERS_READ)
-  @ApiOperation({ summary: 'Order detail (operational summary)' })
+  @ApiOperation({
+    summary: 'Order detail with immutable financial snapshot',
+    description:
+      'Returns Admin OrderDetail including OrderFinancialSnapshot when present. Money fields are integer minor-unit strings. Missing snapshot → financial:null (UI shows unavailable; never invent totals).',
+  })
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.queries.getOrder(id);
   }
