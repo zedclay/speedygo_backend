@@ -53,8 +53,9 @@ export const ADMIN_AUDIT_ACTIONS = Object.freeze({
   CUSTOMER_SUSPEND: 'customer.suspend',
   CUSTOMER_REACTIVATE: 'customer.reactivate',
   CUSTOMER_INTERNAL_NOTE: 'customer.internal_note',
-  /** Admin Order Operations v1.0 — offer-only assign. */
+  /** Admin Order Operations v1.0 — offer-only assign + early-window cancel. */
   ORDER_ASSIGN_OFFER: 'order.assign_offer',
+  ORDER_CANCEL: 'order.cancel',
   /** Admin RBAC management (docs/architecture/ADMIN_RBAC_MANAGEMENT.md). */
   ADMIN_PROFILE_CREATE: 'admin.profile.create',
   ADMIN_PROFILE_UPDATE: 'admin.profile.update',
@@ -62,6 +63,8 @@ export const ADMIN_AUDIT_ACTIONS = Object.freeze({
   ADMIN_ROLE_CREATE: 'admin.role.create',
   ADMIN_ROLE_UPDATE: 'admin.role.update',
   ADMIN_ROLE_PERMISSIONS_REPLACE: 'admin.role.permissions_replace',
+  /** Admin notification templates (A087). */
+  NOTIFICATION_TEMPLATE_UPDATE: 'notification.template.update',
 } as const);
 
 export type AdminAuditAction =
@@ -87,6 +90,7 @@ export const ADMIN_AUDIT_TARGET_TYPES = Object.freeze({
   CUSTOMER: 'CustomerProfile',
   ADMIN_PROFILE: 'AdminProfile',
   ROLE: 'Role',
+  NOTIFICATION_TEMPLATE: 'NotificationTemplate',
 } as const);
 
 export type AdminAuditTargetType =

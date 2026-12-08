@@ -32,8 +32,10 @@ import {
   ORDER_STATUS_CANCELLED,
   ORDER_STATUS_CONFIRMED,
   ORDER_STATUS_CREATED,
+  ORDER_STATUS_EVENT_ACTOR_ADMIN,
   ORDER_STATUS_EVENT_ACTOR_CUSTOMER,
   ORDER_STATUS_EVENT_ACTOR_MERCHANT,
+  ORDER_STATUS_EVENT_ADMIN_CANCELLED,
   ORDER_STATUS_EVENT_CREATED,
   ORDER_STATUS_EVENT_MERCHANT_ACCEPTED,
   ORDER_STATUS_EVENT_MERCHANT_REJECTED,
@@ -883,6 +885,68 @@ export class OrderRepository {
       eventType: pgVarchar<64>(ORDER_STATUS_EVENT_CUSTOMER_CANCELLED),
       actorType: pgVarchar<32>(ORDER_STATUS_EVENT_ACTOR_CUSTOMER),
       actorId: actorAccountId,
+      fromStatus: pgVarchar<32>(ORDER_STATUS_CREATED),
+      toStatus: pgVarchar<32>(ORDER_STATUS_CANCELLED),
+      occurredAt: now,
+      metadataJson: null,
+    });
+    return 'APPLIED';
+  }
+
+  /**
+   * Admin early-window cancel (A047). Same CREATED + PENDING_ACCEPTANCE window
+   * as Customer cancel; actor/event typed ADMIN. Cancel ≠ refund execution.
+   */
+  async applyAdminCancel(
+    orderId: string,
+    adminAccountId: string,
+    reason: string,
+    expectedUpdatedAt: string,
+    client: OrmClient,
+  ): Promise<'APPLIED' | 'NOT_APPLIED'> {
+    const now = pgNow();
+    await orm(client)
+      .Order.where({
+        id: orderId,
+        status: ORDER_STATUS_CREATED,
+        fulfillmentStatus: ORDER_FULFILLMENT_PENDING_ACCEPTANCE,
+        updatedAt: pgTimestamptz(expectedUpdatedAt),
+      })
+      .update({
+        status: ORDER_STATUS_CANCELLED,
+        updatedAt: now,
+      });
+    const row = await orm(client).Order.where({ id: orderId }).first();
+    if (
+      !row ||
+      row.status !== ORDER_STATUS_CANCELLED ||
+      row.fulfillmentStatus !== ORDER_FULFILLMENT_PENDING_ACCEPTANCE
+    ) {
+      return 'NOT_APPLIED';
+    }
+    await orm(client).OrderCancellation.create({
+      id: createUuidV7(),
+      orderId,
+      reason: pgVarchar<255>(reason),
+      internalNote: null,
+      cancelledByAccountId: adminAccountId,
+      cancelledAt: now,
+    });
+    await orm(client)
+      .Payment.where({
+        orderId,
+        status: PAYMENT_STATUS_PENDING,
+      })
+      .update({
+        status: PAYMENT_STATUS_CANCELLED,
+        updatedAt: now,
+      });
+    await orm(client).OrderStatusEvent.create({
+      id: createUuidV7(),
+      orderId,
+      eventType: pgVarchar<64>(ORDER_STATUS_EVENT_ADMIN_CANCELLED),
+      actorType: pgVarchar<32>(ORDER_STATUS_EVENT_ACTOR_ADMIN),
+      actorId: adminAccountId,
       fromStatus: pgVarchar<32>(ORDER_STATUS_CREATED),
       toStatus: pgVarchar<32>(ORDER_STATUS_CANCELLED),
       occurredAt: now,
