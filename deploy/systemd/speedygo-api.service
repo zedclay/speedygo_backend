@@ -1,0 +1,35 @@
+[Unit]
+Description=SpeedyGo Nest API (private staging)
+After=network.target postgresql.service redis-server.service
+Wants=postgresql.service redis-server.service
+
+[Service]
+Type=simple
+User=speedygo
+Group=speedygo
+WorkingDirectory=/opt/speedygo/current/backend
+EnvironmentFile=/etc/speedygo/backend.env
+# nest build emits dist/src/main.js on this tree
+ExecStart=/usr/bin/node /opt/speedygo/current/backend/dist/src/main.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+LimitNOFILE=65535
+MemoryMax=768M
+CPUQuota=80%
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/speedygo/media /var/lib/speedygo
+ReadOnlyPaths=/opt/speedygo/current/backend /etc/speedygo
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
