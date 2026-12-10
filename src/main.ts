@@ -13,8 +13,14 @@ async function bootstrap() {
   const config = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
   const port = config.get<number>('port', 3000);
-  await app.listen(port);
-  logger.log(`${APP_NAME} listening on port ${port}`);
+  const host = process.env.HOST?.trim();
+  if (host) {
+    await app.listen(port, host);
+    logger.log(`${APP_NAME} listening on ${host}:${port}`);
+  } else {
+    await app.listen(port);
+    logger.log(`${APP_NAME} listening on port ${port}`);
+  }
   logger.log(`OpenAPI UI: http://localhost:${port}/docs`);
 }
 
