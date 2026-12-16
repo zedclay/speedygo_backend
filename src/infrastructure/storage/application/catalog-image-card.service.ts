@@ -8,7 +8,20 @@ import {
   type ObjectStoragePort,
 } from '../domain/storage.ports';
 
-type SharpModule = typeof import('sharp');
+type SharpFactory = (input?: Buffer | string) => {
+  rotate: () => {
+    resize: (opts: {
+      width: number;
+      height: number;
+      fit: 'inside';
+      withoutEnlargement: boolean;
+    }) => {
+      jpeg: (opts: { quality: number; mozjpeg: boolean }) => {
+        toBuffer: () => Promise<Buffer>;
+      };
+    };
+  };
+};
 
 /**
  * Lazy, once-per-object JPEG card generation for catalog media.
@@ -18,7 +31,7 @@ type SharpModule = typeof import('sharp');
 @Injectable()
 export class CatalogImageCardService {
   private readonly logger = new Logger(CatalogImageCardService.name);
-  private sharpPromise: Promise<SharpModule | null> | null = null;
+  private sharpPromise: Promise<SharpFactory | null> | null = null;
   private readonly inFlight = new Map<string, Promise<Buffer | null>>();
 
   constructor(
@@ -107,10 +120,14 @@ export class CatalogImageCardService {
     }
   }
 
-  private loadSharp(): Promise<SharpModule | null> {
+  private loadSharp(): Promise<SharpFactory | null> {
     if (!this.sharpPromise) {
       this.sharpPromise = import('sharp')
-        .then((mod) => mod)
+        .then((mod) => {
+          const factory = (mod as { default?: SharpFactory }).default ??
+            (mod as unknown as SharpFactory);
+          return factory;
+        })
         .catch((error: unknown) => {
           this.logger.warn(
             `sharp unavailable; catalog cards disabled (${
