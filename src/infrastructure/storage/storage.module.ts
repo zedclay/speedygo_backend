@@ -4,6 +4,7 @@ import { ClamAvMalwareScanner } from './adapters/clamav-malware.scanner';
 import { LocalObjectStorage } from './adapters/local-object.storage';
 import { S3ObjectStorage } from './adapters/s3-object.storage';
 import { UnavailableMalwareScanner } from './adapters/unavailable-malware.scanner';
+import { CatalogImageCardService } from './application/catalog-image-card.service';
 import { CoverMediaStorageService } from './application/cover-media-storage.service';
 import { ProductImageStorageService } from './application/product-image-storage.service';
 import { DocumentObjectRegistry } from './application/document-object.registry';
@@ -53,6 +54,7 @@ function assertProductionStorageConfig(config: ConfigService): void {
   imports: [ConfigModule],
   providers: [
     DocumentObjectRegistry,
+    CatalogImageCardService,
     SecureDocumentStorageService,
     CoverMediaStorageService,
     ProductImageStorageService,
@@ -103,6 +105,7 @@ function assertProductionStorageConfig(config: ConfigService): void {
     MALWARE_SCANNER_PORT,
     DocumentObjectRegistry,
     SecureDocumentStorageService,
+    CatalogImageCardService,
     CoverMediaStorageService,
     ProductImageStorageService,
     PendingObjectCleanupService,

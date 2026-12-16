@@ -220,19 +220,21 @@ export class CustomerCatalogService {
   async readCover(
     accountId: string,
     branchId: string,
+    variant: 'full' | 'card' = 'full',
   ): Promise<{ body: Buffer; contentType: string }> {
     await this.requireCustomerProfile(accountId);
     const storefront = await this.catalog.findVisibleStorefront(branchId);
     if (!storefront) {
       throw customerStorefrontNotFound();
     }
-    return this.covers.readCustomerCover(branchId);
+    return this.covers.readCustomerCover(branchId, variant);
   }
 
   async readProductImage(
     accountId: string,
     branchId: string,
     productId: string,
+    variant: 'full' | 'card' = 'full',
   ): Promise<{ body: Buffer; contentType: string }> {
     await this.requireCustomerProfile(accountId);
     const product = await this.catalog.findVisibleProductDetail(
@@ -242,7 +244,7 @@ export class CustomerCatalogService {
     if (!product) {
       throw customerProductNotFound();
     }
-    return this.productImages.readCustomerImage(productId);
+    return this.productImages.readCustomerImage(productId, variant);
   }
 
   async readProductGalleryImage(

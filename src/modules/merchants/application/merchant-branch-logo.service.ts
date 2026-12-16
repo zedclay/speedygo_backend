@@ -88,6 +88,7 @@ export class MerchantBranchLogoService {
     accountId: string,
     merchantId: string,
     branchId: string,
+    variant: 'full' | 'card' = 'full',
   ): Promise<{
     body: Buffer;
     contentType: string;
@@ -106,10 +107,10 @@ export class MerchantBranchLogoService {
     if (!logo) {
       throw storageObjectMissing();
     }
-    const stored = await this.media.readLogo(logo.objectId);
+    const stored = await this.media.readLogo(logo.objectId, variant);
     return {
       body: stored.body,
-      contentType: logo.contentType,
+      contentType: variant === 'card' ? stored.contentType : logo.contentType,
       version: logo.objectId,
     };
   }

@@ -54,6 +54,10 @@ describe('CoverMediaStorageService', () => {
       { scan: jest.fn().mockResolvedValue({ status: 'CLEAN' }) } as unknown as MalwareScannerPort,
       registry as unknown as DocumentObjectRegistry,
       { get: jest.fn((_key: string, fallback?: unknown) => fallback) } as unknown as ConfigService,
+      {
+        getOrCreateCard: jest.fn().mockResolvedValue(null),
+        deleteCard: jest.fn().mockResolvedValue(undefined),
+      } as never,
     );
   }
 

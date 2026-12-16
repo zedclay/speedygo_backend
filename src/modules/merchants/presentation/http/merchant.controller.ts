@@ -34,6 +34,7 @@ import {
   COVER_MAX_BYTES,
   LOGO_MAX_BYTES,
 } from '../../../../infrastructure/storage/domain/cover-media.policy';
+import { parseCatalogMediaVariant } from '../../../../infrastructure/storage/domain/catalog-media-variant';
 import { STORAGE_MAX_BYTES } from '../../../../infrastructure/storage/domain/content-validation';
 import { storageMalformedMultipart } from '../../../../infrastructure/storage/domain/storage.errors';
 import { MerchantBranchCoverService } from '../../application/merchant-branch-cover.service';
@@ -758,12 +759,14 @@ export class MerchantController {
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
     @Param('merchantId', new ParseUUIDPipe()) merchantId: string,
     @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Query('variant') variant: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
     const file = await this.covers.readForMerchant(
       principal.accountId,
       merchantId,
       branchId,
+      parseCatalogMediaVariant(variant),
     );
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -856,12 +859,14 @@ export class MerchantController {
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
     @Param('merchantId', new ParseUUIDPipe()) merchantId: string,
     @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Query('variant') variant: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
     const file = await this.logos.readForMerchant(
       principal.accountId,
       merchantId,
       branchId,
+      parseCatalogMediaVariant(variant),
     );
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
