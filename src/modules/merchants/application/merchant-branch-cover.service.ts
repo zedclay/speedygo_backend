@@ -80,6 +80,7 @@ export class MerchantBranchCoverService {
     accountId: string,
     merchantId: string,
     branchId: string,
+    variant: 'full' | 'card' = 'full',
   ): Promise<{
     body: Buffer;
     contentType: string;
@@ -93,10 +94,13 @@ export class MerchantBranchCoverService {
     if (!branch) {
       throw merchantBranchNotFound();
     }
-    return this.readCustomerCover(branchId);
+    return this.readCustomerCover(branchId, variant);
   }
 
-  async readCustomerCover(branchId: string): Promise<{
+  async readCustomerCover(
+    branchId: string,
+    variant: 'full' | 'card' = 'full',
+  ): Promise<{
     body: Buffer;
     contentType: string;
   }> {
@@ -104,8 +108,11 @@ export class MerchantBranchCoverService {
     if (!cover) {
       throw storageObjectMissing();
     }
-    const stored = await this.media.readCover(cover.objectId);
-    return { body: stored.body, contentType: cover.contentType };
+    const stored = await this.media.readCover(cover.objectId, variant);
+    return {
+      body: stored.body,
+      contentType: variant === 'card' ? stored.contentType : cover.contentType,
+    };
   }
 
   private async deleteUnreferencedCover(

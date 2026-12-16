@@ -292,6 +292,7 @@ export class MerchantProductImageService {
     merchantId: string,
     branchId: string,
     productId: string,
+    variant: 'full' | 'card' = 'full',
   ): Promise<{
     body: Buffer;
     contentType: string;
@@ -309,10 +310,13 @@ export class MerchantProductImageService {
     if (!branch) {
       throw catalogProductNotFound();
     }
-    return this.readCustomerImage(productId);
+    return this.readCustomerImage(productId, variant);
   }
 
-  async readCustomerImage(productId: string): Promise<{
+  async readCustomerImage(
+    productId: string,
+    variant: 'full' | 'card' = 'full',
+  ): Promise<{
     body: Buffer;
     contentType: string;
   }> {
@@ -320,8 +324,11 @@ export class MerchantProductImageService {
     if (!image) {
       throw storageObjectMissing();
     }
-    const stored = await this.media.readImage(image.objectId);
-    return { body: stored.body, contentType: image.contentType };
+    const stored = await this.media.readImage(image.objectId, variant);
+    return {
+      body: stored.body,
+      contentType: variant === 'card' ? stored.contentType : image.contentType,
+    };
   }
 
   async deleteUnreferencedImage(

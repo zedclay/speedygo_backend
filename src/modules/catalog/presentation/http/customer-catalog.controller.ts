@@ -21,6 +21,7 @@ import { CustomerCatalogService } from '../../application/customer-catalog.servi
 import { CUSTOMER_CATALOG_ERROR_CODES } from '../../domain/customer-catalog.errors';
 import type { Response } from 'express';
 import { COMMERCE_VERTICAL_ERROR_CODES } from '../../domain/commerce-vertical.errors';
+import { parseCatalogMediaVariant } from '../../../../infrastructure/storage/domain/catalog-media-variant';
 import {
   BranchDeliveryFeeQueryDto,
   BranchDeliveryFeeResponseDto,
@@ -88,9 +89,14 @@ export class CustomerCatalogController {
   async getCover(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
     @Param('branchId', ParseUUIDPipe) branchId: string,
+    @Query('variant') variant: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const file = await this.discovery.readCover(principal.accountId, branchId);
+    const file = await this.discovery.readCover(
+      principal.accountId,
+      branchId,
+      parseCatalogMediaVariant(variant),
+    );
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, max-age=300');
@@ -210,12 +216,14 @@ export class CustomerCatalogController {
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
     @Param('branchId', ParseUUIDPipe) branchId: string,
     @Param('productId', ParseUUIDPipe) productId: string,
+    @Query('variant') variant: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
     const file = await this.discovery.readProductImage(
       principal.accountId,
       branchId,
       productId,
+      parseCatalogMediaVariant(variant),
     );
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('X-Content-Type-Options', 'nosniff');

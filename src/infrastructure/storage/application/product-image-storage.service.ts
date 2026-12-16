@@ -8,6 +8,10 @@ import {
   type DetectedCoverImage,
 } from '../domain/cover-media.policy';
 import {
+  CATALOG_CARD_MAX_EDGE,
+  type CatalogMediaVariant,
+} from '../domain/catalog-media-variant';
+import {
   PRODUCT_IMAGE_MAX_BYTES,
   PRODUCT_IMAGE_NAMESPACE,
   PRODUCT_IMAGE_PURPOSE,
@@ -29,6 +33,7 @@ import {
   type MalwareScannerPort,
   type ObjectStoragePort,
 } from '../domain/storage.ports';
+import { CatalogImageCardService } from './catalog-image-card.service';
 import { DocumentObjectRegistry } from './document-object.registry';
 
 export type ProductImageUploadOwner = {
@@ -47,6 +52,7 @@ export class ProductImageStorageService {
     private readonly scanner: MalwareScannerPort,
     private readonly registry: DocumentObjectRegistry,
     private readonly config: ConfigService,
+    private readonly cards: CatalogImageCardService,
   ) {}
 
   async uploadPending(
@@ -167,15 +173,27 @@ export class ProductImageStorageService {
     };
   }
 
-  async readImage(objectId: string): Promise<{
+  async readImage(
+    objectId: string,
+    variant: CatalogMediaVariant = 'full',
+  ): Promise<{
     body: Buffer;
     contentType: string;
   }> {
-    const object = await this.objects.getObject(productImageObjectKey(objectId));
+    const key = productImageObjectKey(objectId);
+    const object = await this.objects.getObject(key);
     if (!object) {
       throw storageObjectMissing();
     }
-    return object;
+    if (variant !== 'card') {
+      return object;
+    }
+    const card = await this.cards.getOrCreateCard({
+      originalKey: key,
+      originalBody: object.body,
+      maxEdgePx: CATALOG_CARD_MAX_EDGE.product,
+    });
+    return card ?? object;
   }
 
   /**
@@ -230,6 +248,7 @@ export class ProductImageStorageService {
       return;
     }
     await this.objects.deleteObject(key).catch(() => undefined);
+    await this.cards.deleteCard(key);
   }
 
   private assertDeclaredMime(

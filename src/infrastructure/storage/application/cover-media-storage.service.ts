@@ -19,6 +19,10 @@ import {
   type DetectedCoverImage,
 } from '../domain/cover-media.policy';
 import {
+  CATALOG_CARD_MAX_EDGE,
+  type CatalogMediaVariant,
+} from '../domain/catalog-media-variant';
+import {
   storageFileTooLarge,
   storageObjectMissing,
   storageUnsupportedType,
@@ -33,6 +37,7 @@ import {
   type MalwareScannerPort,
   type ObjectStoragePort,
 } from '../domain/storage.ports';
+import { CatalogImageCardService } from './catalog-image-card.service';
 import { DocumentObjectRegistry } from './document-object.registry';
 
 export type CoverUploadOwner = {
@@ -108,6 +113,7 @@ export class CoverMediaStorageService {
     private readonly scanner: MalwareScannerPort,
     private readonly registry: DocumentObjectRegistry,
     private readonly config: ConfigService,
+    private readonly cards: CatalogImageCardService,
   ) {}
 
   uploadPending(
@@ -140,18 +146,24 @@ export class CoverMediaStorageService {
     return this.promotePendingKind(LOGO_KIND, input);
   }
 
-  readCover(objectId: string): Promise<{
+  readCover(
+    objectId: string,
+    variant: CatalogMediaVariant = 'full',
+  ): Promise<{
     body: Buffer;
     contentType: string;
   }> {
-    return this.readKind(COVER_KIND, objectId);
+    return this.readKind(COVER_KIND, objectId, variant);
   }
 
-  readLogo(objectId: string): Promise<{
+  readLogo(
+    objectId: string,
+    variant: CatalogMediaVariant = 'full',
+  ): Promise<{
     body: Buffer;
     contentType: string;
   }> {
-    return this.readKind(LOGO_KIND, objectId);
+    return this.readKind(LOGO_KIND, objectId, variant);
   }
 
   deleteCover(objectId: string): Promise<void> {
@@ -265,12 +277,26 @@ export class CoverMediaStorageService {
   private async readKind(
     kind: BranchMediaKind,
     objectId: string,
+    variant: CatalogMediaVariant = 'full',
   ): Promise<{ body: Buffer; contentType: string }> {
-    const object = await this.objects.getObject(kind.objectKey(objectId));
+    const key = kind.objectKey(objectId);
+    const object = await this.objects.getObject(key);
     if (!object) {
       throw storageObjectMissing();
     }
-    return object;
+    if (variant !== 'card') {
+      return object;
+    }
+    const maxEdgePx =
+      kind.subject === 'Logo'
+        ? CATALOG_CARD_MAX_EDGE.logo
+        : CATALOG_CARD_MAX_EDGE.cover;
+    const card = await this.cards.getOrCreateCard({
+      originalKey: key,
+      originalBody: object.body,
+      maxEdgePx,
+    });
+    return card ?? object;
   }
 
   private async deleteKind(kind: BranchMediaKind, objectId: string): Promise<void> {
@@ -282,6 +308,7 @@ export class CoverMediaStorageService {
       return;
     }
     await this.objects.deleteObject(key).catch(() => undefined);
+    await this.cards.deleteCard(key);
   }
 
   private assertDeclaredMime(

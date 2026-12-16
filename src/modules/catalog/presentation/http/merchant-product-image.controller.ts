@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Res,
   StreamableFile,
   UploadedFile,
@@ -24,6 +25,7 @@ import {
 import type { Response } from 'express';
 import type { AuthenticatedPrincipal } from '../../../auth/domain/auth.types';
 import { CurrentPrincipal } from '../../../auth/presentation/http/decorators/current-principal.decorator';
+import { parseCatalogMediaVariant } from '../../../../infrastructure/storage/domain/catalog-media-variant';
 import { PRODUCT_IMAGE_MAX_BYTES } from '../../../../infrastructure/storage/domain/product-image.policy';
 import { storageMalformedMultipart } from '../../../../infrastructure/storage/domain/storage.errors';
 import { MerchantProductImageService } from '../../application/merchant-product-image.service';
@@ -49,6 +51,7 @@ export class MerchantProductImageController {
     @Param('merchantId', new ParseUUIDPipe()) merchantId: string,
     @Param('branchId', new ParseUUIDPipe()) branchId: string,
     @Param('productId', new ParseUUIDPipe()) productId: string,
+    @Query('variant') variant: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
     const file = await this.images.readForMerchant(
@@ -56,6 +59,7 @@ export class MerchantProductImageController {
       merchantId,
       branchId,
       productId,
+      parseCatalogMediaVariant(variant),
     );
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
