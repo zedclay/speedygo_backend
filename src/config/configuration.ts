@@ -127,6 +127,24 @@ export default () => ({
     socketAdapterPrefix:
       process.env.TRACKING_SOCKET_ADAPTER_PREFIX ?? 'socket.io:tracking',
   },
+  recipientPresence: {
+    sessionTtlMs: int(process.env.RECIPIENT_PRESENCE_SESSION_TTL_MS, 900_000),
+    locationMaxAgeMs: int(
+      process.env.RECIPIENT_PRESENCE_LOCATION_MAX_AGE_MS,
+      45_000,
+    ),
+    locationTtlMs: int(process.env.RECIPIENT_PRESENCE_LOCATION_TTL_MS, 120_000),
+    minUpdateIntervalMs: int(
+      process.env.RECIPIENT_PRESENCE_MIN_UPDATE_INTERVAL_MS,
+      1000,
+    ),
+    maxAccuracyMeters: int(
+      process.env.RECIPIENT_PRESENCE_MAX_ACCURACY_METERS,
+      100,
+    ),
+    redisKeyPrefix:
+      process.env.RECIPIENT_PRESENCE_REDIS_PREFIX ?? 'recipient-presence:',
+  },
   storage: {
     uploadsEnabled: process.env.STORAGE_UPLOADS_ENABLED !== 'false',
     driver: process.env.STORAGE_DRIVER ?? 'local',

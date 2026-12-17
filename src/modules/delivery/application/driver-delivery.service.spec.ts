@@ -170,6 +170,8 @@ describe('DriverDeliveryService', () => {
       notifications as never,
       pickupHandoffs as never,
       deliveryProofs as never,
+      { endForOrder: jest.fn().mockResolvedValue(null) } as never,
+      { emitRecipientPresenceEnded: jest.fn() } as never,
     );
   });
 
