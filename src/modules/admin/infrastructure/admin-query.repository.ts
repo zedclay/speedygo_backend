@@ -11,6 +11,7 @@ import type {
   AvailabilityReasonCode,
 } from '../../merchants/domain/branch-availability.constants';
 import { resolveEffectiveMode } from '../../merchants/domain/branch-availability.evaluator';
+import { DRIVER_VEHICLE_STATUS_ACTIVE } from '../../drivers/domain/driver.policy';
 import { isVerificationReady } from '../../merchants/domain/merchant.policy';
 import { parsePromotionType } from '../../promotions/domain/promotion.policy';
 import { PROMOTION_KIND_FIXED_MINOR } from '../../promotions/domain/promotion.types';
@@ -19,6 +20,7 @@ import { normalizeListQuery } from '../domain/admin.policy';
 import type {
   AdminCodRemittanceListItem,
   AdminDriverListItem,
+  AdminDriverVerificationPackage,
   AdminListQuery,
   AdminMerchantBranchStoreItem,
   AdminMerchantListItem,
@@ -404,6 +406,49 @@ export class AdminQueryRepository {
       verificationStatus: row.verificationStatus,
       approvedAt: row.approvedAt,
       createdAt: row.createdAt,
+    };
+  }
+
+  /**
+   * Internal Admin verification package for Driver Web review.
+   * Mirrors merchant `:id/verification` shape expected by Admin Web.
+   * Never returns storage keys / file URLs.
+   */
+  async getDriverVerificationPackage(
+    id: string,
+  ): Promise<AdminDriverVerificationPackage> {
+    const profile = await orm(this.db()).DriverProfile.where({ id }).first();
+    if (!profile) {
+      throw adminNotFound('Driver not found');
+    }
+    const [documents, vehicles] = await Promise.all([
+      orm(this.db()).DriverDocument.where({ driverId: id }).all(),
+      orm(this.db())
+        .Vehicle.where({ driverId: id })
+        .orderBy((vehicle) => vehicle.createdAt.asc())
+        .all(),
+    ]);
+    const active =
+      vehicles.find((v) => v.status === DRIVER_VEHICLE_STATUS_ACTIVE) ?? null;
+    return {
+      driverId: profile.id,
+      fullName: profile.fullName,
+      verificationStatus: profile.verificationStatus,
+      approvedAt: profile.approvedAt,
+      createdAt: profile.createdAt,
+      documents: documents.map((doc) => ({
+        id: doc.id,
+        type: doc.type,
+        status: doc.status,
+        expiryDate: doc.expiryDate,
+      })),
+      vehicle: active
+        ? {
+            type: active.type,
+            plateNumber: active.plateNumber,
+            model: active.model,
+          }
+        : null,
     };
   }
 
