@@ -1,5 +1,6 @@
-import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ModuleRef } from '@nestjs/core';
 import { pgNow } from '../../../infrastructure/database/pg-values';
 import { DriverRepository } from '../../drivers/infrastructure/driver.repository';
 import { CodCollectionRepository } from '../../cod/infrastructure/cod-collection.repository';
@@ -22,8 +23,6 @@ import {
   ORDER_STATUS_ACTIVE,
   PAYMENT_STATUS_SUCCEEDED,
 } from '../../orders/domain/order.policy';
-import { RecipientPresenceService } from '../../tracking/application/recipient-presence.service';
-import { TrackingGateway } from '../../tracking/infrastructure/tracking.gateway';
 import {
   driverDeliveryActionNotAllowed,
   driverDeliveryAssignmentNotActive,
@@ -91,10 +90,7 @@ export class DriverDeliveryService {
     private readonly notifications: NotificationService,
     private readonly pickupHandoffs: PickupHandoffService,
     private readonly deliveryProofs: DeliveryProofService,
-    @Inject(forwardRef(() => RecipientPresenceService))
-    private readonly recipientPresence: RecipientPresenceService,
-    @Inject(forwardRef(() => TrackingGateway))
-    private readonly trackingGateway: TrackingGateway,
+    private readonly moduleRef: ModuleRef,
   ) {}
 
   async getCurrent(
@@ -552,9 +548,20 @@ export class DriverDeliveryService {
     reason: 'COMPLETED' | 'CANCELLED' | 'REASSIGNED',
   ): Promise<void> {
     try {
-      const room = await this.recipientPresence.endForOrder(orderId, reason);
+      // Lazy resolve avoids Delivery↔Tracking circular imports at module load.
+      const { RecipientPresenceService } = await import(
+        '../../tracking/application/recipient-presence.service'
+      );
+      const { TrackingGateway } = await import(
+        '../../tracking/infrastructure/tracking.gateway'
+      );
+      const presence = this.moduleRef.get(RecipientPresenceService, {
+        strict: false,
+      });
+      const room = await presence.endForOrder(orderId, reason);
       if (room) {
-        this.trackingGateway.emitRecipientPresenceEnded(room, orderId, reason);
+        const gateway = this.moduleRef.get(TrackingGateway, { strict: false });
+        gateway.emitRecipientPresenceEnded(room, orderId, reason);
       }
     } catch {
       // Presence cleanup is best-effort; Delivery completion remains authoritative.
