@@ -15,7 +15,16 @@ import { AppError } from '../../../common/errors/app.error';
 import { SessionService } from '../../auth/application/session.service';
 import type { AuthenticatedPrincipal } from '../../auth/domain/auth.types';
 import { TokenService } from '../../auth/infrastructure/token/token.service';
+import { RecipientPresenceService } from '../application/recipient-presence.service';
 import { TrackingService } from '../application/tracking.service';
+import {
+  RECIPIENT_PRESENCE_EVENT_LOCATION,
+  RECIPIENT_PRESENCE_EVENT_LOCATION_UPDATE,
+  RECIPIENT_PRESENCE_EVENT_STATUS,
+  RECIPIENT_PRESENCE_EVENT_SUBSCRIBE,
+  RECIPIENT_PRESENCE_EVENT_UNSUBSCRIBE,
+} from '../domain/recipient-presence.events';
+import type { RecipientPresenceSnapshot } from '../domain/recipient-presence.types';
 import {
   TRACKING_EVENT_ERROR,
   TRACKING_EVENT_LOCATION,
@@ -35,7 +44,7 @@ import type {
 type SocketAck = {
   ok: boolean;
   error?: { code: string; message: string };
-  snapshot?: TrackingSubscribeResult['snapshot'];
+  snapshot?: TrackingSubscribeResult['snapshot'] | RecipientPresenceSnapshot;
   recordedAt?: string;
 };
 
@@ -44,6 +53,7 @@ type SocketSubscription = {
   room: string;
   orderId: string;
   merchantId?: string;
+  kind?: 'tracking' | 'recipient-presence';
 };
 
 type TrackingSocketData = {
@@ -78,6 +88,7 @@ export class TrackingGateway
     private readonly tokens: TokenService,
     private readonly sessions: SessionService,
     private readonly tracking: TrackingService,
+    private readonly presence: RecipientPresenceService,
     private readonly config: ConfigService,
   ) {}
 
@@ -236,6 +247,112 @@ export class TrackingGateway
     return response;
   }
 
+  @SubscribeMessage(RECIPIENT_PRESENCE_EVENT_LOCATION_UPDATE)
+  async onRecipientLocationUpdate(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: unknown,
+    ack?: (response: SocketAck) => void,
+  ): Promise<SocketAck> {
+    const response = await this.safeHandle(client, async (principal) => {
+      const payload = asRecord(body);
+      const orderId =
+        typeof payload.orderId === 'string' ? payload.orderId : '';
+      if (!orderId) {
+        throw trackingUnauthorized();
+      }
+      const result = await this.presence.publishFromCustomer(
+        principal.accountId,
+        orderId,
+        {
+          latitude: payload.latitude,
+          longitude: payload.longitude,
+          accuracyMeters: payload.accuracyMeters,
+        },
+      );
+      if (result.broadcast && result.room) {
+        const location = this.presence.toBroadcastPayload(result.snapshot);
+        if (location) {
+          this.server
+            .to(result.room)
+            .emit(RECIPIENT_PRESENCE_EVENT_LOCATION, location);
+        }
+      }
+      return { ok: true, recordedAt: result.recordedAt, snapshot: result.snapshot };
+    });
+    ack?.(response);
+    return response;
+  }
+
+  @SubscribeMessage(RECIPIENT_PRESENCE_EVENT_SUBSCRIBE)
+  async onRecipientPresenceSubscribe(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: unknown,
+    ack?: (response: SocketAck) => void,
+  ): Promise<SocketAck> {
+    const response = await this.safeHandle(client, async (principal) => {
+      const payload = asRecord(body);
+      const orderId =
+        typeof payload.orderId === 'string' ? payload.orderId : '';
+      if (!orderId) {
+        throw trackingUnauthorized();
+      }
+      const authorized = await this.presence.subscribeDriver(
+        principal.accountId,
+        orderId,
+      );
+      await this.leaveCurrentRoom(client);
+      await client.join(authorized.room);
+      subscriptions.set(client, {
+        actor: 'driver',
+        room: authorized.room,
+        orderId,
+        kind: 'recipient-presence',
+      });
+      client.emit(RECIPIENT_PRESENCE_EVENT_STATUS, {
+        orderId: authorized.snapshot.orderId,
+        status: authorized.snapshot.status,
+        viewerDriverId: authorized.snapshot.viewerDriverId,
+        expiresAt: authorized.snapshot.expiresAt,
+        remainingMs: authorized.snapshot.remainingMs,
+        endReason: authorized.snapshot.endReason,
+      });
+      const live = this.presence.toBroadcastPayload(authorized.snapshot);
+      if (live) {
+        client.emit(RECIPIENT_PRESENCE_EVENT_LOCATION, live);
+      }
+      return { ok: true, snapshot: authorized.snapshot };
+    });
+    ack?.(response);
+    return response;
+  }
+
+  @SubscribeMessage(RECIPIENT_PRESENCE_EVENT_UNSUBSCRIBE)
+  async onRecipientPresenceUnsubscribe(
+    @ConnectedSocket() client: Socket,
+    ack?: (response: SocketAck) => void,
+  ): Promise<SocketAck> {
+    await this.leaveCurrentRoom(client);
+    const response = { ok: true };
+    ack?.(response);
+    return response;
+  }
+
+  /** Emit ENDED to a driver presence room after server-side cleanup. */
+  emitRecipientPresenceEnded(
+    room: string,
+    orderId: string,
+    endReason: string,
+  ): void {
+    this.server.to(room).emit(RECIPIENT_PRESENCE_EVENT_STATUS, {
+      orderId,
+      status: 'ENDED',
+      viewerDriverId: null,
+      expiresAt: null,
+      remainingMs: null,
+      endReason,
+    });
+  }
+
   private async authenticateHandshake(client: Socket): Promise<void> {
     const token = extractHandshakeToken(client);
     const claims = this.tokens.verifyAccessToken(token);
@@ -252,7 +369,10 @@ export class TrackingGateway
   private async reauthorize(
     principal: AuthenticatedPrincipal,
     sub: SocketSubscription,
-  ): Promise<TrackingSubscribeResult> {
+  ): Promise<TrackingSubscribeResult | { room: string; snapshot: RecipientPresenceSnapshot }> {
+    if (sub.kind === 'recipient-presence') {
+      return this.presence.subscribeDriver(principal.accountId, sub.orderId);
+    }
     if (sub.actor === 'merchant' && sub.merchantId) {
       return this.tracking.subscribeMerchant(
         principal.accountId,
@@ -297,6 +417,7 @@ export class TrackingGateway
       room: authorized.room,
       orderId: authorized.snapshot.orderId,
       merchantId: authorized.merchantId,
+      kind: 'tracking',
     });
   }
 
@@ -318,8 +439,24 @@ export class TrackingGateway
           continue;
         }
         const authorized = await this.reauthorize(principal, sub);
+        if (sub.kind === 'recipient-presence') {
+          if (authorized.room !== sub.room) {
+            await this.leaveCurrentRoom(client);
+            await client.join(authorized.room);
+            subscriptions.set(client, {
+              actor: 'driver',
+              room: authorized.room,
+              orderId: sub.orderId,
+              kind: 'recipient-presence',
+            });
+          }
+          continue;
+        }
         if (authorized.room !== sub.room) {
-          await this.joinAuthorizedRoom(client, authorized);
+          await this.joinAuthorizedRoom(
+            client,
+            authorized as TrackingSubscribeResult,
+          );
         }
       } catch (error) {
         if (isSessionFailure(error)) {

@@ -436,8 +436,7 @@ export class DriverDeliveryService {
       deliveryProofRequired: false,
       pickupLatitude: detail.pickup?.latitude ?? null,
       pickupLongitude: detail.pickup?.longitude ?? null,
-      dropoffLatitude: detail.dropoff?.latitude ?? null,
-      dropoffLongitude: detail.dropoff?.longitude ?? null,
+      dropoffLatitude: detail.dropoff?.latitude ?? null,      dropoffLongitude: detail.dropoff?.longitude ?? null,
       dropoffAddressText: detail.dropoff?.addressText ?? null,
     };
   }
@@ -540,4 +539,5 @@ export class DriverDeliveryService {
       assignmentStatus: accepted.status,
     };
   }
+
 }
