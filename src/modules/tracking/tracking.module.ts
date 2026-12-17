@@ -19,7 +19,8 @@ import { MerchantTrackingController } from './presentation/http/merchant-trackin
     AuthModule,
     forwardRef(() => DeliveryModule),
     DriversModule,
-    MatchingModule,
+    // Matching ↔ Delivery ↔ Tracking; Auth password providers change load order.
+    forwardRef(() => MatchingModule),
   ],
   controllers: [
     DriverLocationController,
