@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { pgNow } from '../../../infrastructure/database/pg-values';
 import { DriverRepository } from '../../drivers/infrastructure/driver.repository';
@@ -22,6 +22,8 @@ import {
   ORDER_STATUS_ACTIVE,
   PAYMENT_STATUS_SUCCEEDED,
 } from '../../orders/domain/order.policy';
+import { RecipientPresenceService } from '../../tracking/application/recipient-presence.service';
+import { TrackingGateway } from '../../tracking/infrastructure/tracking.gateway';
 import {
   driverDeliveryActionNotAllowed,
   driverDeliveryAssignmentNotActive,
@@ -89,6 +91,10 @@ export class DriverDeliveryService {
     private readonly notifications: NotificationService,
     private readonly pickupHandoffs: PickupHandoffService,
     private readonly deliveryProofs: DeliveryProofService,
+    @Inject(forwardRef(() => RecipientPresenceService))
+    private readonly recipientPresence: RecipientPresenceService,
+    @Inject(forwardRef(() => TrackingGateway))
+    private readonly trackingGateway: TrackingGateway,
   ) {}
 
   async getCurrent(
@@ -421,6 +427,7 @@ export class DriverDeliveryService {
       earningId: earning.id,
       driverId: context.driverId,
     });
+    await this.endRecipientPresence(context.orderId, 'COMPLETED');
     return {
       assignmentId: context.assignmentId,
       deliveryId: context.deliveryId,
@@ -436,8 +443,7 @@ export class DriverDeliveryService {
       deliveryProofRequired: false,
       pickupLatitude: detail.pickup?.latitude ?? null,
       pickupLongitude: detail.pickup?.longitude ?? null,
-      dropoffLatitude: detail.dropoff?.latitude ?? null,
-      dropoffLongitude: detail.dropoff?.longitude ?? null,
+      dropoffLatitude: detail.dropoff?.latitude ?? null,      dropoffLongitude: detail.dropoff?.longitude ?? null,
       dropoffAddressText: detail.dropoff?.addressText ?? null,
     };
   }
@@ -539,5 +545,19 @@ export class DriverDeliveryService {
       orderId: delivery.orderId,
       assignmentStatus: accepted.status,
     };
+  }
+
+  private async endRecipientPresence(
+    orderId: string,
+    reason: 'COMPLETED' | 'CANCELLED' | 'REASSIGNED',
+  ): Promise<void> {
+    try {
+      const room = await this.recipientPresence.endForOrder(orderId, reason);
+      if (room) {
+        this.trackingGateway.emitRecipientPresenceEnded(room, orderId, reason);
+      }
+    } catch {
+      // Presence cleanup is best-effort; Delivery completion remains authoritative.
+    }
   }
 }

@@ -41,6 +41,26 @@ export type AdminDriverListItem = {
   createdAt: string;
 };
 
+/** Admin Web driver verification package — no storage keys / file URLs. */
+export type AdminDriverVerificationPackage = {
+  driverId: string;
+  fullName: string;
+  verificationStatus: string;
+  approvedAt: string | null;
+  createdAt: string;
+  documents: Array<{
+    id: string;
+    type: string;
+    status: string;
+    expiryDate: string | null;
+  }>;
+  vehicle: {
+    type: string;
+    plateNumber: string;
+    model: string;
+  } | null;
+};
+
 export type AdminCustomerListItem = {
   id: string;
   fullName: string;

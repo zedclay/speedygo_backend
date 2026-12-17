@@ -2,6 +2,7 @@ import { Module, forwardRef } from '@nestjs/common';
 import { DriversModule } from '../drivers/drivers.module';
 import { MatchingModule } from '../matching/matching.module';
 import { MerchantsModule } from '../merchants/merchants.module';
+import { TrackingModule } from '../tracking/tracking.module';
 import { DeliveryService } from './application/delivery.service';
 import { PickupHandoffService } from './application/pickup-handoff.service';
 import { DeliveryProofService } from './application/delivery-proof.service';
@@ -24,6 +25,7 @@ import { MerchantDeliveryController } from './presentation/http/merchant-deliver
     MerchantsModule,
     DriversModule,
     forwardRef(() => MatchingModule),
+    forwardRef(() => TrackingModule),
     CodModule,
     DriverRemunerationModule,
     NotificationsModule,

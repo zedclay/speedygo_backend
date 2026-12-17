@@ -69,6 +69,17 @@ export class AdminDriverController {
     return this.queries.getDriver(id);
   }
 
+  @Get(':id/verification')
+  @RequirePermissions(ADMIN_PERMISSIONS.DRIVERS_VERIFY)
+  @ApiOperation({
+    summary: 'Internal driver verification package',
+    description:
+      'Admin Web review dossier. Documents metadata only — no storage keys. Active vehicle when present.',
+  })
+  getVerification(@Param('id', ParseUUIDPipe) id: string) {
+    return this.queries.getDriverVerificationPackage(id);
+  }
+
   @Get(':id/documents/:documentId/content')
   @RequirePermissions(ADMIN_PERMISSIONS.DRIVERS_VERIFY)
   @ApiOperation({
