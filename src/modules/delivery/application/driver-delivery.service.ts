@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ModuleRef } from '@nestjs/core';
 import { pgNow } from '../../../infrastructure/database/pg-values';
 import { DriverRepository } from '../../drivers/infrastructure/driver.repository';
 import { CodCollectionRepository } from '../../cod/infrastructure/cod-collection.repository';
@@ -90,7 +89,6 @@ export class DriverDeliveryService {
     private readonly notifications: NotificationService,
     private readonly pickupHandoffs: PickupHandoffService,
     private readonly deliveryProofs: DeliveryProofService,
-    private readonly moduleRef: ModuleRef,
   ) {}
 
   async getCurrent(
@@ -423,7 +421,6 @@ export class DriverDeliveryService {
       earningId: earning.id,
       driverId: context.driverId,
     });
-    await this.endRecipientPresence(context.orderId, 'COMPLETED');
     return {
       assignmentId: context.assignmentId,
       deliveryId: context.deliveryId,
@@ -543,28 +540,4 @@ export class DriverDeliveryService {
     };
   }
 
-  private async endRecipientPresence(
-    orderId: string,
-    reason: 'COMPLETED' | 'CANCELLED' | 'REASSIGNED',
-  ): Promise<void> {
-    try {
-      // Lazy resolve avoids Delivery↔Tracking circular imports at module load.
-      const { RecipientPresenceService } = await import(
-        '../../tracking/application/recipient-presence.service'
-      );
-      const { TrackingGateway } = await import(
-        '../../tracking/infrastructure/tracking.gateway'
-      );
-      const presence = this.moduleRef.get(RecipientPresenceService, {
-        strict: false,
-      });
-      const room = await presence.endForOrder(orderId, reason);
-      if (room) {
-        const gateway = this.moduleRef.get(TrackingGateway, { strict: false });
-        gateway.emitRecipientPresenceEnded(room, orderId, reason);
-      }
-    } catch {
-      // Presence cleanup is best-effort; Delivery completion remains authoritative.
-    }
-  }
 }

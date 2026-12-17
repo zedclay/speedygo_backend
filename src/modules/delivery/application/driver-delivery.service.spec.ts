@@ -170,7 +170,6 @@ describe('DriverDeliveryService', () => {
       notifications as never,
       pickupHandoffs as never,
       deliveryProofs as never,
-      { get: jest.fn() } as never,
     );
   });
 
