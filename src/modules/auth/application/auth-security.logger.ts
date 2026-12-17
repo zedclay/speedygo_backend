@@ -11,7 +11,9 @@ export type AuthSecurityEvent =
   | 'session_revoked'
   | 'all_sessions_revoked'
   | 'authentication_blocked_account_status'
-  | 'authorization_denied';
+  | 'authorization_denied'
+  | 'admin_password_login_failed'
+  | 'admin_password_login_succeeded';
 
 @Injectable()
 export class AuthSecurityLogger {

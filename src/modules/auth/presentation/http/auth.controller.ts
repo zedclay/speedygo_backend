@@ -19,6 +19,7 @@ import {
 } from '../../domain/auth-audience';
 import { CurrentPrincipal } from './decorators/current-principal.decorator';
 import { Public } from './decorators/public.decorator';
+import { AdminPasswordLoginDto } from './dto/admin-password-login.dto';
 import { OtpRequestDto } from './dto/otp-request.dto';
 import { OtpVerifyDto } from './dto/otp-verify.dto';
 import { RefreshDto } from './dto/refresh.dto';
@@ -67,6 +68,31 @@ export class AuthController {
       },
       ip: clientIp(request),
       audience: parseAuthAudience(readAuthAudienceHeader(request.headers)),
+    });
+  }
+
+  @Public()
+  @Post('admin/password/login')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Admin-only email/password sign-in',
+    description:
+      'Requires an active AdminProfile + password credential. Generic errors for invalid credentials. Issues the same Session tokens as OTP verify.',
+  })
+  async loginAdminPassword(
+    @Body() body: AdminPasswordLoginDto,
+    @Req() request: Request,
+  ) {
+    return this.auth.loginAdminPassword({
+      email: body.email,
+      password: body.password,
+      device: {
+        deviceId: body.deviceId,
+        platform: body.platform,
+        appVersion: body.appVersion,
+        deviceName: body.deviceName,
+      },
+      ip: clientIp(request),
     });
   }
 

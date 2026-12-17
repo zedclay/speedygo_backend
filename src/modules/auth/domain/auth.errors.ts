@@ -14,6 +14,7 @@ export const AUTH_ERROR_CODES = {
   AUTH_ACCOUNT_DISABLED: 'AUTH_ACCOUNT_DISABLED',
   AUTH_FORBIDDEN: 'AUTH_FORBIDDEN',
   AUTH_MISCONFIGURED: 'AUTH_MISCONFIGURED',
+  AUTH_INVALID_CREDENTIALS: 'AUTH_INVALID_CREDENTIALS',
 } as const;
 
 export type AuthErrorCode =
@@ -115,5 +116,14 @@ export function authForbidden(): AuthError {
     AUTH_ERROR_CODES.AUTH_FORBIDDEN,
     'Insufficient permissions',
     403,
+  );
+}
+
+/** Generic — do not distinguish missing email, wrong password, or non-admin. */
+export function authInvalidCredentials(): AuthError {
+  return new AuthError(
+    AUTH_ERROR_CODES.AUTH_INVALID_CREDENTIALS,
+    'Invalid credentials',
+    401,
   );
 }

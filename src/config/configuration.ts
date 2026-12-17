@@ -42,6 +42,11 @@ export default () => ({
       process.env.AUTH_PERMISSION_CACHE_TTL_SECONDS,
       15,
     ),
+    adminPasswordMaxFails: int(process.env.AUTH_ADMIN_PASSWORD_MAX_FAILS, 8),
+    adminPasswordFailWindowSec: int(
+      process.env.AUTH_ADMIN_PASSWORD_FAIL_WINDOW_SEC,
+      900,
+    ),
   },
   matching: {
     locationMaxAgeMs: int(process.env.MATCHING_LOCATION_MAX_AGE_MS, 45_000),

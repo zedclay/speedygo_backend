@@ -152,6 +152,7 @@ model Account {
   createdAt TimestamptzString(6) @default(now()) @map("created_at")
   updatedAt TimestamptzString(6) @default(now()) @map("updated_at")
 
+  adminPasswordCredential AdminPasswordCredential?
   merchantBranchOpeningSchedulesUpdated MerchantBranchOpeningSchedule[]
   merchantBranchAvailabilityOverridesUpdated MerchantBranchAvailabilityOverride[]
   merchantBranchHoursExceptionsUpdated MerchantBranchHoursException[]
@@ -161,6 +162,20 @@ model Account {
   @@index([phone], unique: true, where: "(phone IS NOT NULL)", name: "accounts_phone_uq")
   @@index([email], unique: true, where: "(email IS NOT NULL)", name: "accounts_email_uq")
   @@map("accounts")
+}
+
+/// Admin-only password credential (Argon2id encoded hash; salt embedded).
+/// Not used by Customer / Merchant / Driver OTP flows.
+model AdminPasswordCredential {
+  id           Uuid                 @id
+  accountId    Uuid                 @unique @map("account_id")
+  passwordHash VarChar(255)         @map("password_hash")
+  createdAt    TimestamptzString(6) @default(now()) @map("created_at")
+  updatedAt    TimestamptzString(6) @default(now()) @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@map("admin_password_credentials")
 }
 
 model Session {

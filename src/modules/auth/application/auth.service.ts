@@ -2,18 +2,30 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createUuidV7 } from '../../../common/utils/uuid-v7';
 import { AccountRepository } from '../../identity/account.repository';
-import { authAccountBlocked, authInvalidToken } from '../domain/auth.errors';
+import {
+  authAccountBlocked,
+  authInvalidCredentials,
+  authInvalidToken,
+} from '../domain/auth.errors';
 import type { AuthAudience } from '../domain/auth-audience';
+import { normalizeEmail } from '../domain/identity';
 import type {
   AuthChannel,
   DeviceMetadata,
   OtpPurpose,
   TokenPair,
 } from '../domain/auth.types';
+import { Argon2PasswordHasher } from '../infrastructure/password/argon2-password.hasher';
+import { AdminPasswordRepository } from '../infrastructure/password/admin-password.repository';
+import { AdminPasswordRateLimit } from '../infrastructure/redis/admin-password-rate-limit';
 import { TokenService } from '../infrastructure/token/token.service';
 import { AuthSecurityLogger } from './auth-security.logger';
 import { OtpService } from './otp.service';
 import { SessionService } from './session.service';
+
+/** Timing-safe dummy Argon2id hash — never a real credential. */
+const DUMMY_ARGON2_HASH =
+  '$argon2id$v=19$m=19456,t=2,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
 @Injectable()
 export class AuthService {
@@ -24,6 +36,9 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly config: ConfigService,
     private readonly security: AuthSecurityLogger,
+    private readonly passwords: AdminPasswordRepository,
+    private readonly hasher: Argon2PasswordHasher,
+    private readonly passwordRateLimit: AdminPasswordRateLimit,
   ) {}
 
   async requestOtp(input: {
@@ -62,6 +77,65 @@ export class AuthService {
       throw authAccountBlocked(account.status);
     }
 
+    return this.issueSession(account.id, input.device, input.ip);
+  }
+
+  /**
+   * Admin-only email/password sign-in.
+   * Generic failures for missing account, wrong password, non-admin, or inactive role.
+   */
+  async loginAdminPassword(input: {
+    email: string;
+    password: string;
+    device: DeviceMetadata;
+    ip: string;
+  }): Promise<TokenPair> {
+    const email = normalizeEmail(input.email);
+    const ip = input.ip || 'unknown';
+    await this.passwordRateLimit.assertAllowed(email, ip);
+
+    const account = await this.accounts.findByIdentifier('EMAIL', email);
+    const credential = account
+      ? await this.passwords.findHashByAccountId(account.id)
+      : null;
+    const hash = credential?.passwordHash ?? DUMMY_ARGON2_HASH;
+    let passwordOk = false;
+    try {
+      passwordOk = await this.hasher.verify(hash, input.password);
+    } catch {
+      passwordOk = false;
+    }
+
+    const activeAdmin =
+      account != null &&
+      (await this.passwords.hasActiveAdminAccess(account.id));
+    const accountOk =
+      account != null &&
+      account.status === 'ACTIVE' &&
+      Boolean(credential) &&
+      passwordOk &&
+      activeAdmin;
+
+    if (!accountOk) {
+      await this.passwordRateLimit.recordFailure(email, ip);
+      this.security.emit('admin_password_login_failed', {
+        reason: 'invalid_or_unauthorized',
+      });
+      throw authInvalidCredentials();
+    }
+
+    await this.passwordRateLimit.clearFailures(email, ip);
+    this.security.emit('admin_password_login_succeeded', {
+      accountId: account!.id,
+    });
+    return this.issueSession(account!.id, input.device, ip);
+  }
+
+  private async issueSession(
+    accountId: string,
+    device: DeviceMetadata,
+    ip: string,
+  ): Promise<TokenPair> {
     const sessionId = createUuidV7();
     const issued = this.tokens.issueRefreshToken(sessionId);
     const days = this.config.get<number>('auth.sessionTtlDays', 30);
@@ -70,18 +144,18 @@ export class AuthService {
     ).toISOString();
     await this.accounts.createAuthenticatedSession({
       sessionId,
-      accountId: account.id,
-      device: input.device,
+      accountId,
+      device,
       refreshTokenHash: issued.hash,
-      ipAddress: input.ip === 'unknown' ? null : input.ip,
+      ipAddress: ip === 'unknown' ? null : ip,
       expiresAt,
     });
     this.security.emit('session_created', {
-      accountId: account.id,
+      accountId,
       sessionId,
     });
     return {
-      accessToken: this.tokens.signAccessToken(account.id, sessionId),
+      accessToken: this.tokens.signAccessToken(accountId, sessionId),
       refreshToken: issued.token,
       expiresIn: this.tokens.accessTtlSeconds(),
       tokenType: 'Bearer',

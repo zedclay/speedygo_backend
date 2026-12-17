@@ -12,6 +12,9 @@ import { ConsoleOtpSender } from './infrastructure/otp/console-otp.sender';
 import { DisabledOtpSender } from './infrastructure/otp/disabled-otp.sender';
 import { SmssakOtpSender } from './infrastructure/otp/smssak-otp.sender';
 import { TestOtpSender } from './infrastructure/otp/test-otp.sender';
+import { Argon2PasswordHasher } from './infrastructure/password/argon2-password.hasher';
+import { AdminPasswordRepository } from './infrastructure/password/admin-password.repository';
+import { AdminPasswordRateLimit } from './infrastructure/redis/admin-password-rate-limit';
 import { RedisOtpStore } from './infrastructure/redis/redis-otp.store';
 import { TokenService } from './infrastructure/token/token.service';
 import { AuthController } from './presentation/http/auth.controller';
@@ -53,6 +56,9 @@ function otpSenderFactory(config: ConfigService) {
     OtpService,
     SessionService,
     AuthService,
+    Argon2PasswordHasher,
+    AdminPasswordRepository,
+    AdminPasswordRateLimit,
     RedisOtpStore,
     { provide: OTP_STORE, useExisting: RedisOtpStore },
     {

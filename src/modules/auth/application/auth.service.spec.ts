@@ -53,6 +53,9 @@ describe('AuthService account resolution', () => {
         get: (_k: string, fb?: unknown) => fb ?? 30,
       } as ConfigService,
       new AuthSecurityLogger(),
+      {} as never,
+      {} as never,
+      {} as never,
     );
     return { service, accounts };
   }
