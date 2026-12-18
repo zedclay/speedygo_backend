@@ -117,3 +117,18 @@ PASS  rollback R1: order COMPLETED, COD payment SUCCEEDED, collection COLLECTED 
 PASS  sg-handoff-old: no code values in service log
 SUMMARY 8/8 passed
 ```
+
+## Addendum — in-flight rollback (2026-12-18, ~20:10 UTC)
+
+Same isolated DB. The rolled-back side runs the deployed release `74b68bd`, and both sides share Redis db 8,
+as the hosted API does.
+
+| Phase | Backend | Result |
+| --- | --- | --- |
+| I1 required delivery to AT_PICKUP (pickup code issued) | candidate | 4/4 |
+| I1 finished after rollback: no-code pickup blocked (409 PICKUP_HANDOFF_CODE_INVALID), same code read and accepted, COD, completion | 74b68bd | 8/8 |
+| I2 required delivery to PICKED_UP (delivery code issued) | candidate | 4/4 |
+| I2 finished after rollback: no-code completion blocked (409 DELIVERY_PROOF_REQUIRED), same code read and accepted, COD, completion | 74b68bd | 6/6 |
+
+Financial outcome for both: order COMPLETED, COD payment SUCCEEDED, collection COLLECTED at expected amount,
+one earning. No code values in either service log.

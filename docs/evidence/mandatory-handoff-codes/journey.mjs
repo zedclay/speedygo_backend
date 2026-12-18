@@ -391,6 +391,66 @@ async function rollback() {
   financialOutcome(R1.id, a.deliveryId, 'rollback R1');
 }
 
+// --- In-flight rollback: required deliveries caught mid-journey when the backend is rolled back.
+async function inflightPickupSetup() {
+  const I1 = await createReadyCodOrder(NEW, 'in-flight I1');
+  const a = await assignAndAccept(NEW, I1.id, 'in-flight I1');
+  if (!a) return;
+  await act(NEW, 'start-to-pickup');
+  await act(NEW, 'arrive-pickup');
+  check('in-flight I1: required delivery at AT_PICKUP with a system-issued pickup code', flag(a.deliveryId) === 't' && deliveryStatus(a.deliveryId) === 'AT_PICKUP' && pickupRows(a.deliveryId) === '1');
+  saveState({ ...loadState(), I1: { ...I1, ...a } });
+}
+
+async function inflightPickupFinish() {
+  const { I1 } = loadState();
+  check('in-flight I1: flag still true after rollback', flag(I1.deliveryId) === 't');
+  const none = await confirmPickup(OLD, undefined);
+  check('in-flight I1: rolled-back release still blocks pickup without the issued code', none.status === 409, brief(none));
+  const m = await merchantCode(OLD, I1.id);
+  remember(m.code);
+  check('in-flight I1: merchant reads the code issued before rollback (no new code)', m.r.status === 200 && pickupRows(I1.deliveryId) === '1', `${brief(m.r)} len=${String(m.code ?? '').length}`);
+  const ok = await confirmPickup(OLD, m.code);
+  check('in-flight I1: pickup with that code on the rolled-back release', ok.status < 300, brief(ok));
+  await act(OLD, 'start-delivery');
+  await act(OLD, 'arrive-customer');
+  const cod = await collectCod(OLD);
+  check('in-flight I1: COD collected', cod.r.status < 300, brief(cod.r));
+  const done = await completeDelivery(OLD, undefined);
+  check('in-flight I1: no delivery code was issued, so the rolled-back release completes without one (documented)', done.status < 300, brief(done));
+  financialOutcome(I1.id, I1.deliveryId, 'in-flight I1');
+}
+
+async function inflightDeliverySetup() {
+  const I2 = await createReadyCodOrder(NEW, 'in-flight I2');
+  const a = await assignAndAccept(NEW, I2.id, 'in-flight I2');
+  if (!a) return;
+  await act(NEW, 'start-to-pickup');
+  await act(NEW, 'arrive-pickup');
+  const m = await merchantCode(NEW, I2.id);
+  remember(m.code);
+  const ok = await confirmPickup(NEW, m.code);
+  const proof = psql(`select (delivery_pin_hash is not null)::text from delivery_proofs where delivery_id='${a.deliveryId}'`);
+  check('in-flight I2: required delivery PICKED_UP with a system-issued delivery code', ok.status < 300 && deliveryStatus(a.deliveryId) === 'PICKED_UP' && proof === 'true', `${brief(ok)} proof=${proof}`);
+  saveState({ ...loadState(), I2: { ...I2, ...a } });
+}
+
+async function inflightDeliveryFinish() {
+  const { I2 } = loadState();
+  await act(OLD, 'start-delivery');
+  await act(OLD, 'arrive-customer');
+  const cod = await collectCod(OLD);
+  check('in-flight I2: COD collected on the rolled-back release', cod.r.status < 300, brief(cod.r));
+  const none = await completeDelivery(OLD, undefined);
+  check('in-flight I2: rolled-back release still blocks completion without the issued code', none.status === 409, brief(none));
+  const c = await customerCode(OLD, I2.id);
+  remember(c.code);
+  check('in-flight I2: customer reads the code issued before rollback', c.r.status === 200, `${brief(c.r)} len=${String(c.code ?? '').length}`);
+  const done = await completeDelivery(OLD, c.code);
+  check('in-flight I2: completion with that code on the rolled-back release', done.status < 300, brief(done));
+  financialOutcome(I2.id, I2.deliveryId, 'in-flight I2');
+}
+
 function codesAbsentFromJournal(unit) {
   const log = execFileSync('journalctl', ['-u', unit, '--no-pager', '-o', 'cat'], { encoding: 'utf8' });
   const keyed = /"?(pickupCode|deliveryCode)"?\s*[:=]\s*"?\d{4}/.test(log);
@@ -405,7 +465,12 @@ async function main() {
   if (mode === 'required') await requiredVc8();
   if (mode === 'expiry') await expiryRegenLock();
   if (mode === 'rollback') await rollback();
-  codesAbsentFromJournal(['legacy-setup', 'rollback'].includes(mode) ? 'sg-handoff-old' : 'sg-handoff-new');
+  if (mode === 'inflight-pickup-setup') await inflightPickupSetup();
+  if (mode === 'inflight-pickup-finish') await inflightPickupFinish();
+  if (mode === 'inflight-delivery-setup') await inflightDeliverySetup();
+  if (mode === 'inflight-delivery-finish') await inflightDeliveryFinish();
+  const onOld = ['legacy-setup', 'rollback', 'inflight-pickup-finish', 'inflight-delivery-finish'].includes(mode);
+  codesAbsentFromJournal(onOld ? 'sg-handoff-old' : 'sg-handoff-new');
 }
 
 try {
