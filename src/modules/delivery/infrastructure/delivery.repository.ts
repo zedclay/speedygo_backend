@@ -139,6 +139,20 @@ export class DeliveryRepository {
     };
   }
 
+  async findPayment(
+    orderId: string,
+  ): Promise<{ method: string; status: string; amountMinor: number } | null> {
+    const row = await orm(this.db()).Payment.where({ orderId }).first();
+    if (!row) {
+      return null;
+    }
+    return {
+      method: row.method,
+      status: row.status,
+      amountMinor: parseMinorUnits(row.amountMinor),
+    };
+  }
+
   async findSnapshotCustomerPayable(
     orderId: string,
     client: OrmClient,
@@ -294,6 +308,7 @@ export class DeliveryRepository {
     orderId: string;
     customerId: string;
     publicReference: string;
+    orderReference: string;
     deliveryStatus: string;
     orderStatus: string;
     fulfillmentStatus: string;
@@ -342,6 +357,7 @@ export class DeliveryRepository {
       orderId: order.id,
       customerId: order.customerId,
       publicReference: order.publicReference,
+      orderReference: order.orderReference,
       deliveryStatus: delivery.status,
       orderStatus: order.status,
       fulfillmentStatus: order.fulfillmentStatus,
@@ -398,6 +414,7 @@ export class DeliveryRepository {
       id: delivery.id,
       orderId: order.id,
       publicReference: order.publicReference,
+      orderReference: order.orderReference,
       status: delivery.status,
       orderStatus: order.status,
       fulfillmentStatus: order.fulfillmentStatus,

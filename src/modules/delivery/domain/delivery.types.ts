@@ -28,6 +28,7 @@ export type DeliveryDetailView = {
   id: string;
   orderId: string;
   publicReference: string;
+  orderReference: string;
   status: string;
   orderStatus: string;
   fulfillmentStatus: string;

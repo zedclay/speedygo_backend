@@ -30,6 +30,7 @@ export type AdminSearchDriverHit = AdminSearchHitBase & {
 
 export type AdminSearchOrderHit = AdminSearchHitBase & {
   publicReference: string;
+  orderReference: string;
   status: string;
   fulfillmentStatus: string;
   customerFullName: string | null;
@@ -316,6 +317,8 @@ export class AdminSearchRepository {
           (${b.matchUuid} = 1 AND o.id = ${b.uuid}::uuid)
           OR lower(o.public_reference) = lower(${b.text})
           OR o.public_reference ILIKE ${b.like}
+          OR lower(o.order_reference) = lower(${b.text})
+          OR o.order_reference ILIKE ${b.like}
         )
       `
       .returnsRow({ total: 'pg/int8@1' })
@@ -329,6 +332,7 @@ export class AdminSearchRepository {
         SELECT
           o.id,
           o.public_reference,
+          o.order_reference,
           o.status,
           o.fulfillment_status,
           o.created_at,
@@ -337,6 +341,7 @@ export class AdminSearchRepository {
           (
             (${b.matchUuid} = 1 AND o.id = ${b.uuid}::uuid)
             OR lower(o.public_reference) = lower(${b.text})
+            OR lower(o.order_reference) = lower(${b.text})
           ) AS exact_match
         FROM orders o
         LEFT JOIN customer_profiles cp ON cp.id = o.customer_id
@@ -346,6 +351,8 @@ export class AdminSearchRepository {
           (${b.matchUuid} = 1 AND o.id = ${b.uuid}::uuid)
           OR lower(o.public_reference) = lower(${b.text})
           OR o.public_reference ILIKE ${b.like}
+          OR lower(o.order_reference) = lower(${b.text})
+          OR o.order_reference ILIKE ${b.like}
         )
         ORDER BY exact_match DESC, o.created_at DESC, o.id DESC
         LIMIT ${limit}
@@ -353,6 +360,7 @@ export class AdminSearchRepository {
       .returnsRow({
         id: 'pg/uuid@1',
         public_reference: 'sql/varchar@1',
+        order_reference: 'sql/varchar@1',
         status: 'sql/varchar@1',
         fulfillment_status: 'sql/varchar@1',
         created_at: 'pg/timestamptz-string@1',
@@ -367,6 +375,7 @@ export class AdminSearchRepository {
       items.push({
         id: row.id,
         publicReference: row.public_reference,
+        orderReference: row.order_reference,
         status: row.status,
         fulfillmentStatus: row.fulfillment_status,
         customerFullName: row.customer_full_name,

@@ -103,6 +103,13 @@ export class MerchantOrderSummaryResponseDto {
   })
   publicReference!: string;
 
+  @ApiProperty({
+    example: 'SG-000123',
+    description:
+      'Short human order reference (SG- + at least 6 digits). Same value for every role. Display and support search only; API actions, realtime and deep links stay keyed by id.',
+  })
+  orderReference!: string;
+
   @ApiProperty()
   status!: string;
 

@@ -38,7 +38,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'83000c81c6df4cb28e7bd795721b9e6b77184c7d782ed75d89cba8b8b2102301'>;
+  StorageHashBase<'ad9d49ee3773a999331a3428eb94009653db4f87ced5b41295385d4c28f2c3da'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -268,6 +268,13 @@ export type FieldOutputTypes = {
       readonly landmark: Varchar<128> | null;
       readonly recipientName: Varchar<100> | null;
       readonly recipientPhone: Varchar<32> | null;
+      readonly createdAt: TimestamptzString<6>;
+      readonly updatedAt: TimestamptzString<6>;
+    };
+    readonly AdminPasswordCredential: {
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly accountId: CodecTypes['pg/uuid@1']['output'];
+      readonly passwordHash: Varchar<255>;
       readonly createdAt: TimestamptzString<6>;
       readonly updatedAt: TimestamptzString<6>;
     };
@@ -859,6 +866,7 @@ export type FieldOutputTypes = {
     readonly Order: {
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly publicReference: Varchar<64>;
+      readonly orderReference: Varchar<32>;
       readonly customerId: CodecTypes['pg/uuid@1']['output'];
       readonly merchantBranchId: CodecTypes['pg/uuid@1']['output'];
       readonly deliveryZoneId: CodecTypes['pg/uuid@1']['output'];
@@ -1200,6 +1208,13 @@ export type FieldInputTypes = {
       readonly landmark: CodecTypes['sql/varchar@1']['input'] | null;
       readonly recipientName: CodecTypes['sql/varchar@1']['input'] | null;
       readonly recipientPhone: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly AdminPasswordCredential: {
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly accountId: CodecTypes['pg/uuid@1']['input'];
+      readonly passwordHash: CodecTypes['sql/varchar@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
@@ -1791,6 +1806,7 @@ export type FieldInputTypes = {
     readonly Order: {
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly publicReference: CodecTypes['sql/varchar@1']['input'];
+      readonly orderReference: CodecTypes['sql/varchar@1']['input'];
       readonly customerId: CodecTypes['pg/uuid@1']['input'];
       readonly merchantBranchId: CodecTypes['pg/uuid@1']['input'];
       readonly deliveryZoneId: CodecTypes['pg/uuid@1']['input'];
@@ -2133,6 +2149,13 @@ export type StorageColumnTypes = {
       readonly longitude: Numeric<9, 6>;
       readonly recipient_name: Varchar<100> | null;
       readonly recipient_phone: Varchar<32> | null;
+      readonly updated_at: TimestamptzString<6>;
+    };
+    readonly admin_password_credentials: {
+      readonly account_id: CodecTypes['pg/uuid@1']['output'];
+      readonly created_at: TimestamptzString<6>;
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly password_hash: Varchar<255>;
       readonly updated_at: TimestamptzString<6>;
     };
     readonly admin_profiles: {
@@ -2810,6 +2833,7 @@ export type StorageColumnTypes = {
       readonly fulfillment_status: 'PENDING_ACCEPTANCE' | 'ACCEPTED' | 'PREPARING' | 'READY';
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly merchant_branch_id: CodecTypes['pg/uuid@1']['output'];
+      readonly order_reference: Varchar<32>;
       readonly original_estimated_ready_at: TimestamptzString<6> | null;
       readonly original_preparation_minutes: CodecTypes['pg/int4@1']['output'] | null;
       readonly preparation_estimate_version: CodecTypes['pg/int4@1']['output'];
@@ -3065,6 +3089,13 @@ export type StorageColumnInputTypes = {
       readonly longitude: CodecTypes['pg/numeric@1']['input'];
       readonly recipient_name: CodecTypes['sql/varchar@1']['input'] | null;
       readonly recipient_phone: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly updated_at: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly admin_password_credentials: {
+      readonly account_id: CodecTypes['pg/uuid@1']['input'];
+      readonly created_at: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly password_hash: CodecTypes['sql/varchar@1']['input'];
       readonly updated_at: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly admin_profiles: {
@@ -3742,6 +3773,7 @@ export type StorageColumnInputTypes = {
       readonly fulfillment_status: 'PENDING_ACCEPTANCE' | 'ACCEPTED' | 'PREPARING' | 'READY';
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly merchant_branch_id: CodecTypes['pg/uuid@1']['input'];
+      readonly order_reference: CodecTypes['sql/varchar@1']['input'];
       readonly original_estimated_ready_at: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly original_preparation_minutes: CodecTypes['pg/int4@1']['input'] | null;
       readonly preparation_estimate_version: CodecTypes['pg/int4@1']['input'];
@@ -4172,6 +4204,57 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'customer_profiles';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly admin_password_credentials: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly account_id: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly password_hash: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 255 };
+                };
+                readonly created_at: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                };
+                readonly updated_at: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['account_id'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'admin_password_credentials';
+                    readonly columns: readonly ['account_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'accounts';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -9754,6 +9837,16 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly typeParams: { readonly length: 64 };
                 };
+                readonly order_reference: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'speedygo_next_order_reference()';
+                  };
+                  readonly typeParams: { readonly length: 32 };
+                };
                 readonly customer_id: {
                   readonly nativeType: 'uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -9838,7 +9931,13 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['public_reference'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['public_reference'] },
+                {
+                  readonly columns: readonly ['order_reference'];
+                  readonly name: 'orders_order_reference_key';
+                },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'orders_customer_created_cd59c338';
@@ -11785,6 +11884,10 @@ type ContractBase = Omit<
   readonly targetFamily: 'sql';
   readonly roots: {
     readonly accounts: { readonly namespace: 'public' & NamespaceId; readonly model: 'Account' };
+    readonly admin_password_credentials: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AdminPasswordCredential';
+    };
     readonly sessions: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
     readonly devices: { readonly namespace: 'public' & NamespaceId; readonly model: 'Device' };
     readonly customer_profiles: {
@@ -12123,6 +12226,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly adminPasswordCredential: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AdminPasswordCredential';
+                };
+                readonly cardinality: '1:1';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['accountId'];
+                };
+              };
               readonly merchantBranchAvailabilityOverridesUpdated: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -12329,6 +12443,66 @@ type ContractBase = Omit<
                 readonly landmark: { readonly column: 'landmark' };
                 readonly recipientName: { readonly column: 'recipient_name' };
                 readonly recipientPhone: { readonly column: 'recipient_phone' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly AdminPasswordCredential: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly accountId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly passwordHash: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly account: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Account';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['accountId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'admin_password_credentials';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly accountId: { readonly column: 'account_id' };
+                readonly passwordHash: { readonly column: 'password_hash' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly updatedAt: { readonly column: 'updated_at' };
               };
@@ -17273,6 +17447,14 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly length: 64 };
                 };
               };
+              readonly orderReference: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
               readonly customerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -17395,6 +17577,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly id: { readonly column: 'id' };
                 readonly publicReference: { readonly column: 'public_reference' };
+                readonly orderReference: { readonly column: 'order_reference' };
                 readonly customerId: { readonly column: 'customer_id' };
                 readonly merchantBranchId: { readonly column: 'merchant_branch_id' };
                 readonly deliveryZoneId: { readonly column: 'delivery_zone_id' };

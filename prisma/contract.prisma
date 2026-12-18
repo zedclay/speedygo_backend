@@ -1052,6 +1052,9 @@ model MerchantCommissionRule {
 model Order {
   id                           Uuid                  @id
   publicReference              VarChar(64)           @unique @map("public_reference")
+  /// Short human reference (SG-000123). Allocated by the database default from
+  /// order_reference_seq inside the order INSERT; never reassigned.
+  orderReference               VarChar(32)           @unique(map: "orders_order_reference_key") @default(dbgenerated("speedygo_next_order_reference()")) @map("order_reference")
   customerId                   Uuid                  @map("customer_id")
   merchantBranchId             Uuid                  @map("merchant_branch_id")
   deliveryZoneId               Uuid                  @map("delivery_zone_id")

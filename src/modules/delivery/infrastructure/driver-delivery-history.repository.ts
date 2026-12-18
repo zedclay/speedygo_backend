@@ -20,6 +20,7 @@ export type DriverDeliveryHistoryRow = {
   deliveryId: string;
   orderId: string;
   orderPublicReference: string;
+  orderReference: string;
   deliveryStatus: string;
   deliveredAt: string;
   pickedUpAt: string | null;
@@ -89,6 +90,7 @@ export class DriverDeliveryHistoryRepository {
       delivery_id: string;
       order_id: string;
       order_public_reference: string;
+      order_reference: string;
       delivery_status: string;
       delivered_at: string;
       picked_up_at: string | null;
@@ -117,6 +119,7 @@ export class DriverDeliveryHistoryRepository {
           d.id AS delivery_id,
           d.order_id,
           o.public_reference AS order_public_reference,
+          o.order_reference AS order_reference,
           d.status::text AS delivery_status,
           d.delivered_at,
           d.picked_up_at,
@@ -153,6 +156,7 @@ export class DriverDeliveryHistoryRepository {
         delivery_id: 'pg/uuid@1',
         order_id: 'pg/uuid@1',
         order_public_reference: 'sql/varchar@1',
+        order_reference: 'sql/varchar@1',
         delivery_status: 'pg/text@1',
         delivered_at: 'pg/timestamptz-string@1',
         picked_up_at: { codecId: 'pg/timestamptz-string@1', nullable: true },
@@ -176,6 +180,7 @@ export class DriverDeliveryHistoryRepository {
       delivery_id: string;
       order_id: string;
       order_public_reference: string;
+      order_reference: string;
       delivery_status: string;
       delivered_at: string;
       picked_up_at: string | null;
@@ -261,6 +266,7 @@ export class DriverDeliveryHistoryRepository {
           d.id AS delivery_id,
           d.order_id,
           o.public_reference AS order_public_reference,
+          o.order_reference AS order_reference,
           d.status::text AS delivery_status,
           d.delivered_at,
           d.picked_up_at,
@@ -301,6 +307,7 @@ export class DriverDeliveryHistoryRepository {
         delivery_id: 'pg/uuid@1',
         order_id: 'pg/uuid@1',
         order_public_reference: 'sql/varchar@1',
+        order_reference: 'sql/varchar@1',
         delivery_status: 'pg/text@1',
         delivered_at: 'pg/timestamptz-string@1',
         picked_up_at: { codecId: 'pg/timestamptz-string@1', nullable: true },
@@ -326,6 +333,7 @@ export class DriverDeliveryHistoryRepository {
     delivery_id: string;
     order_id: string;
     order_public_reference: string;
+    order_reference: string;
     delivery_status: string;
     delivered_at: string;
     picked_up_at: string | null;
@@ -349,6 +357,7 @@ export class DriverDeliveryHistoryRepository {
       deliveryId: String(row.delivery_id),
       orderId: String(row.order_id),
       orderPublicReference: String(row.order_public_reference),
+      orderReference: String(row.order_reference),
       deliveryStatus: String(row.delivery_status),
       deliveredAt: String(row.delivered_at),
       pickedUpAt: row.picked_up_at ? String(row.picked_up_at) : null,

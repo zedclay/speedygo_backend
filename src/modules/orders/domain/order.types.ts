@@ -126,6 +126,8 @@ export type OrderCustomerFinancialView = {
 export type OrderSummaryView = {
   id: string;
   publicReference: string;
+  /** Short human reference (SG-000123). Display only; APIs stay keyed by id. */
+  orderReference: string;
   status: string;
   fulfillmentStatus: string;
   paymentMethod: string;
@@ -180,6 +182,7 @@ export type MerchantOrderStatusEventView = {
 export type MerchantOrderSummaryView = {
   id: string;
   publicReference: string;
+  orderReference: string;
   status: string;
   fulfillmentStatus: string;
   merchantBranchId: string;

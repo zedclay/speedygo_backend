@@ -24,6 +24,7 @@ export type DriverDeliveryHistoryEarningView = {
 export type DriverDeliveryHistoryItemView = {
   deliveryId: string;
   orderPublicReference: string;
+  orderReference: string;
   deliveryStatus: 'DELIVERED';
   deliveredAt: string;
   merchantName: string;

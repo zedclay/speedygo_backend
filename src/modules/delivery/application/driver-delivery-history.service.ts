@@ -101,6 +101,7 @@ export class DriverDeliveryHistoryService {
       deliveryId: string;
       orderId: string;
       orderPublicReference: string;
+      orderReference: string;
       deliveryStatus: string;
       deliveredAt: string;
       merchantName: string;
@@ -155,6 +156,7 @@ export class DriverDeliveryHistoryService {
     const mapped = mapHistoryPublicFields({
       deliveryId: row.deliveryId,
       orderPublicReference: row.orderPublicReference,
+      orderReference: row.orderReference,
       deliveryStatus: row.deliveryStatus,
       deliveredAt: row.deliveredAt,
       merchantName: row.merchantName,
@@ -181,6 +183,7 @@ export class DriverDeliveryHistoryService {
     const mapped = mapHistoryPublicFields({
       deliveryId: row.deliveryId,
       orderPublicReference: row.orderPublicReference,
+      orderReference: row.orderReference,
       deliveryStatus: row.deliveryStatus,
       deliveredAt: row.deliveredAt,
       merchantName: row.merchantName,

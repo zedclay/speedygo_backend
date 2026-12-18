@@ -248,6 +248,7 @@ export const HISTORY_FORBIDDEN_RESPONSE_KEYS = [
 export function mapHistoryPublicFields(row: {
   deliveryId: string;
   orderPublicReference: string;
+  orderReference: string;
   deliveryStatus: string;
   deliveredAt: string;
   merchantName: string;
@@ -264,6 +265,7 @@ export function mapHistoryPublicFields(row: {
   list: {
     deliveryId: string;
     orderPublicReference: string;
+    orderReference: string;
     deliveryStatus: 'DELIVERED';
     deliveredAt: string;
     merchantName: string;
@@ -289,6 +291,7 @@ export function mapHistoryPublicFields(row: {
     list: {
       deliveryId: row.deliveryId,
       orderPublicReference: row.orderPublicReference,
+      orderReference: row.orderReference,
       deliveryStatus: DELIVERY_STATUS_DELIVERED,
       deliveredAt: row.deliveredAt,
       merchantName: row.merchantName,

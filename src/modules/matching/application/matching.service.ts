@@ -581,6 +581,7 @@ export class MatchingService {
       assignmentId: assignment.id,
       deliveryId: assignment.deliveryId,
       orderPublicReference: context.publicReference,
+      orderReference: context.orderReference,
       status: assignment.status,
       offeredAt: assignment.assignedAt,
       expiresAt: offerExpiresAt(
@@ -607,6 +608,7 @@ export class MatchingService {
       assignmentId: assignment.id,
       deliveryId: assignment.deliveryId,
       orderPublicReference: context.publicReference,
+      orderReference: context.orderReference,
       status: assignment.status,
       acceptedAt: assignment.acceptedAt,
       driverRemunerationMinor: moneyMinorToDecimalString(

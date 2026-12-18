@@ -666,6 +666,12 @@ export class NotificationRepository {
     return profile?.accountId ?? null;
   }
 
+  /** Short order reference for user-visible copy; null for unknown orders. */
+  async findOrderReference(orderId: string): Promise<string | null> {
+    const order = await orm(this.db()).Order.where({ id: orderId }).first();
+    return order?.orderReference ?? null;
+  }
+
   async findOrderNotifyContext(orderId: string): Promise<{
     orderId: string;
     customerId: string;

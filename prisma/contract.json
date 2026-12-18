@@ -12,6 +12,10 @@
       "model": "Address",
       "namespace": "public"
     },
+    "admin_password_credentials": {
+      "model": "AdminPasswordCredential",
+      "namespace": "public"
+    },
     "admin_profiles": {
       "model": "AdminProfile",
       "namespace": "public"
@@ -726,6 +730,21 @@
               }
             },
             "relations": {
+              "adminPasswordCredential": {
+                "cardinality": "1:1",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "accountId"
+                  ]
+                },
+                "to": {
+                  "model": "AdminPasswordCredential",
+                  "namespace": "public"
+                }
+              },
               "merchantBranchAvailabilityOverridesUpdated": {
                 "cardinality": "1:N",
                 "on": {
@@ -1037,6 +1056,92 @@
               },
               "namespaceId": "public",
               "table": "addresses"
+            }
+          },
+          "AdminPasswordCredential": {
+            "fields": {
+              "accountId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "passwordHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {
+              "account": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "accountId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Account",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "accountId": {
+                  "column": "account_id"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "passwordHash": {
+                  "column": "password_hash"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "admin_password_credentials"
             }
           },
           "AdminProfile": {
@@ -8616,6 +8721,16 @@
                   "kind": "scalar"
                 }
               },
+              "orderReference": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 32
+                  }
+                }
+              },
               "originalEstimatedReadyAt": {
                 "nullable": true,
                 "type": {
@@ -8756,6 +8871,9 @@
                 },
                 "merchantBranchId": {
                   "column": "merchant_branch_id"
+                },
+                "orderReference": {
+                  "column": "order_reference"
                 },
                 "originalEstimatedReadyAt": {
                   "column": "original_estimated_ready_at"
@@ -12691,6 +12809,84 @@
                 ]
               },
               "uniques": []
+            },
+            "admin_password_credentials": {
+              "columns": {
+                "account_id": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "password_hash": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "account_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "admin_password_credentials"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "accounts"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "account_id"
+                  ]
+                }
+              ]
             },
             "admin_profiles": {
               "columns": {
@@ -20765,6 +20961,18 @@
                   "nativeType": "uuid",
                   "nullable": false
                 },
+                "order_reference": {
+                  "codecId": "sql/varchar@1",
+                  "default": {
+                    "expression": "speedygo_next_order_reference()",
+                    "kind": "function"
+                  },
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 32
+                  }
+                },
                 "original_estimated_ready_at": {
                   "codecId": "pg/timestamptz-string@1",
                   "nativeType": "timestamptz",
@@ -20948,6 +21156,12 @@
                   "columns": [
                     "public_reference"
                   ]
+                },
+                {
+                  "columns": [
+                    "order_reference"
+                  ],
+                  "name": "orders_order_reference_key"
                 }
               ]
             },
@@ -23631,7 +23845,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "83000c81c6df4cb28e7bd795721b9e6b77184c7d782ed75d89cba8b8b2102301"
+    "storageHash": "ad9d49ee3773a999331a3428eb94009653db4f87ced5b41295385d4c28f2c3da"
   },
   "capabilities": {
     "postgres": {

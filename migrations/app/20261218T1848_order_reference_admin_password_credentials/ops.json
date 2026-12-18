@@ -1,0 +1,280 @@
+[
+  {
+    "id": "table.admin_password_credentials",
+    "label": "Create table \"admin_password_credentials\"",
+    "summary": "Creates table \"admin_password_credentials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "admin_password_credentials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"admin_password_credentials\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"admin_password_credentials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"admin_password_credentials\"",
+        "sql": "CREATE TABLE \"public\".\"admin_password_credentials\" (\n  \"account_id\" uuid NOT NULL,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"password_hash\" character varying(255) NOT NULL,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"admin_password_credentials\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"admin_password_credentials\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "orders.order_reference.allocator",
+    "label": "Create order_reference_seq and speedygo order reference functions",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "speedygo_next_order_reference"
+      }
+    },
+    "precheck": [
+      {
+        "description": "speedygo_next_order_reference() does not exist yet",
+        "sql": "SELECT NOT EXISTS (\n              SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace\n              WHERE n.nspname = 'public' AND p.proname = 'speedygo_next_order_reference'\n            ) AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "create order_reference_seq",
+        "sql": "CREATE SEQUENCE IF NOT EXISTS public.order_reference_seq\n  AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 NO CYCLE"
+      },
+      {
+        "description": "create speedygo_format_order_reference(bigint)",
+        "sql": "CREATE OR REPLACE FUNCTION public.speedygo_format_order_reference(n bigint)\nRETURNS character varying\nLANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE\nAS $$\n  SELECT ('SG-' || CASE WHEN n < 1000000 THEN lpad(n::text, 6, '0') ELSE n::text END)::character varying\n$$"
+      },
+      {
+        "description": "create speedygo_next_order_reference()",
+        "sql": "CREATE OR REPLACE FUNCTION public.speedygo_next_order_reference()\nRETURNS character varying\nLANGUAGE sql VOLATILE\nAS $$\n  SELECT public.speedygo_format_order_reference(nextval('public.order_reference_seq'))\n$$"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "speedygo_next_order_reference() exists",
+        "sql": "SELECT EXISTS (\n              SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace\n              WHERE n.nspname = 'public' AND p.proname = 'speedygo_next_order_reference'\n            ) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "column.public.orders.order_reference",
+    "label": "Add column \"order_reference\" to \"orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "order_reference",
+        "table": "orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"order_reference\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "orders",
+          "order_reference"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"order_reference\"",
+        "sql": "ALTER TABLE \"public\".\"orders\" ADD COLUMN \"order_reference\" character varying(32) DEFAULT (speedygo_next_order_reference()) NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"order_reference\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "orders",
+          "order_reference"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.admin_password_credentials.admin_password_credentials_account_id_key",
+    "label": "Add unique constraint on \"admin_password_credentials\" (account_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "admin_password_credentials_account_id_key",
+        "table": "admin_password_credentials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"admin_password_credentials_account_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "admin_password_credentials_account_id_key",
+          "public",
+          "\"public\".\"admin_password_credentials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"admin_password_credentials_account_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"admin_password_credentials\" ADD CONSTRAINT \"admin_password_credentials_account_id_key\" UNIQUE (\"account_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"admin_password_credentials_account_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "admin_password_credentials_account_id_key",
+          "public",
+          "\"public\".\"admin_password_credentials\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.orders.orders_order_reference_key",
+    "label": "Add unique constraint on \"orders\" (order_reference)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "orders_order_reference_key",
+        "table": "orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"orders_order_reference_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "orders_order_reference_key",
+          "public",
+          "\"public\".\"orders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"orders_order_reference_key\"",
+        "sql": "ALTER TABLE \"public\".\"orders\" ADD CONSTRAINT \"orders_order_reference_key\" UNIQUE (\"order_reference\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"orders_order_reference_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "orders_order_reference_key",
+          "public",
+          "\"public\".\"orders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "orders.order_reference.format_check",
+    "label": "Add check constraint \"orders_order_reference_format_chk\" on \"orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "orders_order_reference_format_chk",
+        "table": "orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "orders_order_reference_format_chk does not exist yet",
+        "sql": "SELECT NOT EXISTS (\n              SELECT 1 FROM pg_constraint WHERE conname = 'orders_order_reference_format_chk'\n            ) AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "add orders_order_reference_format_chk",
+        "sql": "ALTER TABLE public.orders\n  ADD CONSTRAINT orders_order_reference_format_chk\n  CHECK (order_reference ~ '^SG-[0-9]{6,}$')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "orders_order_reference_format_chk exists",
+        "sql": "SELECT EXISTS (\n              SELECT 1 FROM pg_constraint WHERE conname = 'orders_order_reference_format_chk'\n            ) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.admin_password_credentials.admin_password_credentials_account_id_fkey",
+    "label": "Add foreign key \"admin_password_credentials_account_id_fkey\" on \"admin_password_credentials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "admin_password_credentials_account_id_fkey",
+        "table": "admin_password_credentials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"admin_password_credentials_account_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "admin_password_credentials_account_id_fkey",
+          "public",
+          "\"public\".\"admin_password_credentials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"admin_password_credentials_account_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"admin_password_credentials\"\nADD CONSTRAINT \"admin_password_credentials_account_id_fkey\"\nFOREIGN KEY (\"account_id\")\nREFERENCES \"public\".\"accounts\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"admin_password_credentials_account_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "admin_password_credentials_account_id_fkey",
+          "public",
+          "\"public\".\"admin_password_credentials\""
+        ]
+      }
+    ]
+  }
+]

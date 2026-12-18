@@ -24,6 +24,7 @@ describe('NotificationService', () => {
     markRead: jest.Mock;
     markAllRead: jest.Mock;
     listMerchantSettlementRecipientAccountIds: jest.Mock;
+    findOrderReference: jest.Mock;
   };
   let service: NotificationService;
   let push: { isConfigured: jest.Mock };
@@ -57,6 +58,7 @@ describe('NotificationService', () => {
       listMerchantSettlementRecipientAccountIds: jest
         .fn()
         .mockResolvedValue([ACCOUNT]),
+      findOrderReference: jest.fn().mockResolvedValue('SG-000123'),
     };
     push = { isConfigured: jest.fn().mockReturnValue(false) };
     jobs = {
@@ -68,6 +70,35 @@ describe('NotificationService', () => {
       push as never,
       jobs as never,
     );
+  });
+
+  it('order copy uses the short order reference, keyed by order id', async () => {
+    await service.notifyOrderAccepted({
+      orderId: SOURCE,
+      customerId: OTHER,
+      publicReference: 'sgo_0123abcd',
+    });
+    expect(notifications.findOrderReference).toHaveBeenCalledWith(SOURCE);
+    const created = notifications.createNotification.mock.calls[0][0] as {
+      body: string;
+      category: string;
+    };
+    expect(created.body).toContain('SG-000123');
+    expect(created.body).not.toContain('sgo_0123abcd');
+    expect(created.category).toBe(`ORDER_ACCEPTED:${SOURCE}`);
+  });
+
+  it('order copy falls back to publicReference when the lookup fails', async () => {
+    notifications.findOrderReference.mockRejectedValue(new Error('db down'));
+    await service.notifyOrderAccepted({
+      orderId: SOURCE,
+      customerId: OTHER,
+      publicReference: 'sgo_0123abcd',
+    });
+    const created = notifications.createNotification.mock.calls[0][0] as {
+      body: string;
+    };
+    expect(created.body).toContain('sgo_0123abcd');
   });
 
   it('push-enabled type writes PENDING Push log and enqueues after commit when configured', async () => {

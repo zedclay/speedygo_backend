@@ -482,6 +482,7 @@ export class AdminQueryRepository {
       rows.map((row) => ({
         id: row.id,
         publicReference: row.publicReference,
+        orderReference: row.orderReference,
         customerId: row.customerId,
         merchantBranchId: row.merchantBranchId,
         status: row.status,
@@ -628,6 +629,7 @@ export class AdminQueryRepository {
     return {
       id: row.id,
       publicReference: row.publicReference,
+      orderReference: row.orderReference,
       customerId: row.customerId,
       merchantBranchId: row.merchantBranchId,
       status: row.status,

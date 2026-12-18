@@ -26,6 +26,7 @@ export type MatchingContext = {
   deliveryId: string;
   orderId: string;
   publicReference: string;
+  orderReference: string;
   deliveryStatus: string;
   orderStatus: string;
   fulfillmentStatus: string;
@@ -48,6 +49,7 @@ export type AssignmentOfferView = {
   assignmentId: string;
   deliveryId: string;
   orderPublicReference: string;
+  orderReference: string;
   status: string;
   offeredAt: string;
   expiresAt: string;
@@ -63,6 +65,7 @@ export type AcceptedAssignmentView = {
   assignmentId: string;
   deliveryId: string;
   orderPublicReference: string;
+  orderReference: string;
   status: string;
   acceptedAt: string | null;
   driverRemunerationMinor: string;

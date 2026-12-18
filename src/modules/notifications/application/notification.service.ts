@@ -204,6 +204,21 @@ export class NotificationService {
     }
   }
 
+  /**
+   * Short SG- reference for copy. Falls back to publicReference if the lookup
+   * fails so a notification is never dropped over display text.
+   */
+  private async orderDisplayReference(
+    orderId: string,
+    fallback: string,
+  ): Promise<string> {
+    try {
+      return (await this.notifications.findOrderReference(orderId)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
   async notifyOrderAccepted(input: {
     orderId: string;
     customerId: string;
@@ -214,7 +229,9 @@ export class NotificationService {
         input.customerId,
       );
     if (!accountId) return;
-    const copy = copyOrderAccepted(input.publicReference);
+    const copy = copyOrderAccepted(
+      await this.orderDisplayReference(input.orderId, input.publicReference),
+    );
     await this.emitSafe({
       type: NOTIFICATION_TYPE_ORDER_ACCEPTED,
       sourceId: input.orderId,
@@ -233,7 +250,9 @@ export class NotificationService {
         input.customerId,
       );
     if (!accountId) return;
-    const copy = copyOrderRejected(input.publicReference);
+    const copy = copyOrderRejected(
+      await this.orderDisplayReference(input.orderId, input.publicReference),
+    );
     await this.emitSafe({
       type: NOTIFICATION_TYPE_ORDER_REJECTED,
       sourceId: input.orderId,
@@ -255,7 +274,7 @@ export class NotificationService {
       );
     if (!accountId) return;
     const copy = copyOrderCancelled(
-      input.publicReference,
+      await this.orderDisplayReference(input.orderId, input.publicReference),
       input.refundRequired,
     );
     await this.emitSafe({
@@ -276,7 +295,9 @@ export class NotificationService {
         input.customerId,
       );
     if (!accountId) return;
-    const copy = copyOrderReady(input.publicReference);
+    const copy = copyOrderReady(
+      await this.orderDisplayReference(input.orderId, input.publicReference),
+    );
     await this.emitSafe({
       type: NOTIFICATION_TYPE_ORDER_READY,
       sourceId: input.orderId,
@@ -295,7 +316,9 @@ export class NotificationService {
         input.customerId,
       );
     if (!accountId) return;
-    const copy = copyDriverAssigned(input.publicReference);
+    const copy = copyDriverAssigned(
+      await this.orderDisplayReference(input.orderId, input.publicReference),
+    );
     await this.emitSafe({
       type: NOTIFICATION_TYPE_DRIVER_ASSIGNED,
       sourceId: input.orderId,
@@ -314,7 +337,9 @@ export class NotificationService {
         input.customerId,
       );
     if (!accountId) return;
-    const copy = copyDeliveryCompleted(input.publicReference);
+    const copy = copyDeliveryCompleted(
+      await this.orderDisplayReference(input.orderId, input.publicReference),
+    );
     await this.emitSafe({
       type: NOTIFICATION_TYPE_DELIVERY_COMPLETED,
       sourceId: input.orderId,
@@ -358,7 +383,14 @@ export class NotificationService {
     const accountId =
       await this.notifications.findCustomerAccountIdByCustomerId(customerId);
     if (!accountId) return;
-    const copy = copyPaymentSucceeded(publicReference);
+    const paymentCtx = await this.notifications.findPaymentNotifyContext(
+      input.paymentId,
+    );
+    const copy = copyPaymentSucceeded(
+      paymentCtx
+        ? await this.orderDisplayReference(paymentCtx.orderId, publicReference)
+        : publicReference,
+    );
     await this.emitSafe({
       type: NOTIFICATION_TYPE_PAYMENT_SUCCEEDED,
       sourceId: input.paymentId,
@@ -385,7 +417,14 @@ export class NotificationService {
     const accountId =
       await this.notifications.findCustomerAccountIdByCustomerId(customerId);
     if (!accountId) return;
-    const copy = copyRefundRefunded(publicReference);
+    const refundCtx = await this.notifications.findRefundNotifyContext(
+      input.refundId,
+    );
+    const copy = copyRefundRefunded(
+      refundCtx
+        ? await this.orderDisplayReference(refundCtx.orderId, publicReference)
+        : publicReference,
+    );
     await this.emitSafe({
       type: NOTIFICATION_TYPE_REFUND_REFUNDED,
       sourceId: input.refundId,
@@ -447,7 +486,9 @@ export class NotificationService {
     }
     const accountIds =
       await this.notifications.listMerchantOrderRecipientAccountIds(merchantId);
-    const copy = copyMerchantOrderCreated(publicReference);
+    const copy = copyMerchantOrderCreated(
+      await this.orderDisplayReference(input.orderId, publicReference),
+    );
     for (const accountId of accountIds) {
       await this.emitSafe({
         type: NOTIFICATION_TYPE_MERCHANT_ORDER_CREATED,

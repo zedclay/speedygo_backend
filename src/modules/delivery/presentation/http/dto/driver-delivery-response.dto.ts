@@ -10,6 +10,12 @@ export class DriverCurrentDeliveryResponseDto {
   @ApiProperty()
   orderId!: string;
 
+  @ApiProperty({
+    example: 'SG-000123',
+    description: 'Short human order reference. Display only; actions use ids.',
+  })
+  orderReference!: string;
+
   @ApiProperty()
   deliveryStatus!: string;
 
@@ -54,6 +60,14 @@ export class DriverCurrentDeliveryResponseDto {
 
   @ApiPropertyOptional({ nullable: true, type: String })
   dropoffAddressText!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description:
+      'COD amount the driver must collect, integer minor units as a decimal string. Null when not COD or already collected.',
+  })
+  expectedCodAmountMinor!: string | null;
 }
 
 export class CurrentDriverDeliveryResponseDto {
