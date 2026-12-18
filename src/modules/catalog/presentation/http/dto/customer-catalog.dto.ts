@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -144,6 +145,35 @@ export class CustomerCatalogSearchQueryDto extends CustomerCatalogPaginationQuer
   @MinLength(CUSTOMER_CATALOG_SEARCH_MIN_LENGTH)
   @MaxLength(CUSTOMER_CATALOG_SEARCH_MAX_LENGTH)
   q!: string;
+
+  /** Older Customer builds still send these; accepted and ignored on search. */
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Ignored on search. Accepted so older Customer clients that still send addressId do not get 400.',
+  })
+  @IsOptional()
+  @IsUUID()
+  addressId?: string;
+
+  @ApiPropertyOptional({
+    enum: ['STOREFRONT', 'PRODUCT'],
+    description:
+      'Ignored on search. Accepted so older Customer clients that still send hitType do not get 400.',
+  })
+  @IsOptional()
+  @IsIn(['STOREFRONT', 'PRODUCT'])
+  hitType?: 'STOREFRONT' | 'PRODUCT';
+
+  @ApiPropertyOptional({
+    description:
+      'Ignored on search. Accepted so older Customer clients that still send openNow do not get 400.',
+    default: false,
+  })
+  @IsOptional()
+  @Transform(({ value }) => toOptionalBoolean(value))
+  @IsBoolean()
+  openNow?: boolean;
 }
 
 export class CustomerStorefrontResponseDto {

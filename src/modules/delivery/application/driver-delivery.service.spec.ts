@@ -26,6 +26,7 @@ describe('DriverDeliveryService', () => {
     lockDelivery: jest.Mock;
     lockOrder: jest.Mock;
     lockPayment: jest.Mock;
+    findPayment: jest.Mock;
     findSnapshotCustomerPayable: jest.Mock;
     transitionIfStatus: jest.Mock;
     releaseAcceptedAssignment: jest.Mock;
@@ -69,6 +70,11 @@ describe('DriverDeliveryService', () => {
         fulfillmentStatus: 'READY',
       }),
       lockPayment: jest.fn().mockResolvedValue({
+        method: 'ELECTRONIC',
+        status: 'SUCCEEDED',
+        amountMinor: 1700,
+      }),
+      findPayment: jest.fn().mockResolvedValue({
         method: 'ELECTRONIC',
         status: 'SUCCEEDED',
         amountMinor: 1700,
@@ -189,6 +195,32 @@ describe('DriverDeliveryService', () => {
     );
     expect(view.deliveryStatus).toBe('TO_PICKUP');
     expect(locations.get).not.toHaveBeenCalled();
+  });
+
+  it('exposes the pending COD amount on the current delivery only until collected', async () => {
+    deliveries.findPayment.mockResolvedValue({
+      method: 'COD',
+      status: 'PENDING',
+      amountMinor: 60000,
+    });
+    const pending = await service.getCurrent(ACCOUNT);
+    expect(pending?.expectedCodAmountMinor).toBe('60000');
+
+    deliveries.findPayment.mockResolvedValue({
+      method: 'COD',
+      status: 'SUCCEEDED',
+      amountMinor: 60000,
+    });
+    const collected = await service.getCurrent(ACCOUNT);
+    expect(collected?.expectedCodAmountMinor).toBeNull();
+
+    deliveries.findPayment.mockResolvedValue({
+      method: 'ELECTRONIC',
+      status: 'PENDING',
+      amountMinor: 60000,
+    });
+    const electronic = await service.getCurrent(ACCOUNT);
+    expect(electronic?.expectedCodAmountMinor).toBeNull();
   });
 
   it('rejects a foreign or unassigned Driver', async () => {

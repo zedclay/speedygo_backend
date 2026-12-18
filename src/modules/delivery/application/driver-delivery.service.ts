@@ -20,8 +20,10 @@ import {
   ORDER_PAYMENT_METHOD_COD,
   ORDER_PAYMENT_METHOD_ELECTRONIC,
   ORDER_STATUS_ACTIVE,
+  PAYMENT_STATUS_PENDING,
   PAYMENT_STATUS_SUCCEEDED,
 } from '../../orders/domain/order.policy';
+import { moneyMinorToDecimalString } from '../../../common/money/money-minor';
 import { RecipientPresenceService } from '../../tracking/application/recipient-presence.service';
 import { TrackingGateway } from '../../tracking/infrastructure/tracking.gateway';
 import {
@@ -76,6 +78,8 @@ export type DriverCurrentDeliveryView = {
   dropoffLatitude: number | null;
   dropoffLongitude: number | null;
   dropoffAddressText: string | null;
+  /** COD amount still to collect (minor units decimal string); null once collected or non-COD. */
+  expectedCodAmountMinor: string | null;
 };
 
 @Injectable()
@@ -111,6 +115,12 @@ export class DriverDeliveryService {
     const deliveryProofRequired = await this.deliveryProofs.hasPendingProof(
       context.deliveryId,
     );
+    const payment = await this.deliveries.findPayment(context.orderId);
+    const expectedCodAmountMinor =
+      payment?.method === ORDER_PAYMENT_METHOD_COD &&
+      payment.status === PAYMENT_STATUS_PENDING
+        ? moneyMinorToDecimalString(payment.amountMinor)
+        : null;
     return {
       assignmentId: context.assignmentId,
       deliveryId: context.deliveryId,
@@ -129,6 +139,7 @@ export class DriverDeliveryService {
       dropoffLatitude: detail.dropoff?.latitude ?? null,
       dropoffLongitude: detail.dropoff?.longitude ?? null,
       dropoffAddressText: detail.dropoff?.addressText ?? null,
+      expectedCodAmountMinor,
     };
   }
 
@@ -443,8 +454,10 @@ export class DriverDeliveryService {
       deliveryProofRequired: false,
       pickupLatitude: detail.pickup?.latitude ?? null,
       pickupLongitude: detail.pickup?.longitude ?? null,
-      dropoffLatitude: detail.dropoff?.latitude ?? null,      dropoffLongitude: detail.dropoff?.longitude ?? null,
+      dropoffLatitude: detail.dropoff?.latitude ?? null,
+      dropoffLongitude: detail.dropoff?.longitude ?? null,
       dropoffAddressText: detail.dropoff?.addressText ?? null,
+      expectedCodAmountMinor: null,
     };
   }
 
