@@ -131,6 +131,7 @@ export type AdminCustomerInternalNoteItem = {
 export type AdminOrderListItem = {
   id: string;
   publicReference: string;
+  orderReference: string;
   customerId: string;
   merchantBranchId: string;
   status: string;

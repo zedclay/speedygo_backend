@@ -58,6 +58,12 @@ export class DriverDeliveryHistoryItemDto {
   @ApiProperty()
   orderPublicReference!: string;
 
+  @ApiProperty({
+    example: 'SG-000123',
+    description: 'Short human order reference. Display only.',
+  })
+  orderReference!: string;
+
   @ApiProperty({ enum: ['DELIVERED'] })
   deliveryStatus!: string;
 

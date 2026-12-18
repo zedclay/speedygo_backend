@@ -63,6 +63,8 @@ export type DriverCurrentDeliveryView = {
   assignmentId: string;
   deliveryId: string;
   orderId: string;
+  /** Short SG- reference for display; actions stay keyed by ids. */
+  orderReference: string;
   deliveryStatus: string;
   orderStatus: string;
   fulfillmentStatus: string;
@@ -125,6 +127,7 @@ export class DriverDeliveryService {
       assignmentId: context.assignmentId,
       deliveryId: context.deliveryId,
       orderId: context.orderId,
+      orderReference: detail.orderReference,
       deliveryStatus: detail.status,
       orderStatus: detail.orderStatus,
       fulfillmentStatus: detail.fulfillmentStatus,
@@ -443,6 +446,7 @@ export class DriverDeliveryService {
       assignmentId: context.assignmentId,
       deliveryId: context.deliveryId,
       orderId: context.orderId,
+      orderReference: detail.orderReference,
       deliveryStatus: detail.status,
       orderStatus: detail.orderStatus,
       fulfillmentStatus: detail.fulfillmentStatus,

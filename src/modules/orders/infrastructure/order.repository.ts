@@ -400,6 +400,7 @@ export class OrderRepository {
     orders: Array<{
       id: string;
       publicReference: string;
+      orderReference: string;
       status: string;
       fulfillmentStatus: string;
       createdAt: string;
@@ -432,6 +433,7 @@ export class OrderRepository {
       summaries.push({
         id: order.id,
         publicReference: order.publicReference,
+        orderReference: order.orderReference,
         status: order.status,
         fulfillmentStatus: order.fulfillmentStatus,
         paymentMethod: payment.method,
@@ -463,6 +465,7 @@ export class OrderRepository {
     status: string;
     fulfillmentStatus: string;
     publicReference: string;
+    orderReference: string;
     createdAt: string;
     confirmedAt: string | null;
     updatedAt: string;
@@ -481,6 +484,7 @@ export class OrderRepository {
       status: row.status,
       fulfillmentStatus: row.fulfillmentStatus,
       publicReference: row.publicReference,
+      orderReference: row.orderReference,
       createdAt: row.createdAt,
       confirmedAt: row.confirmedAt,
       updatedAt: row.updatedAt,
@@ -1208,6 +1212,7 @@ export class OrderRepository {
     orders: Array<{
       id: string;
       publicReference: string;
+      orderReference: string;
       status: string;
       fulfillmentStatus: string;
       merchantBranchId: string;
@@ -1270,6 +1275,7 @@ export class OrderRepository {
       summaries.push({
         id: order.id,
         publicReference: order.publicReference,
+        orderReference: order.orderReference,
         status: order.status,
         fulfillmentStatus,
         merchantBranchId: order.merchantBranchId,

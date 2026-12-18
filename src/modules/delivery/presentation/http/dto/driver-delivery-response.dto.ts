@@ -10,6 +10,12 @@ export class DriverCurrentDeliveryResponseDto {
   @ApiProperty()
   orderId!: string;
 
+  @ApiProperty({
+    example: 'SG-000123',
+    description: 'Short human order reference. Display only; actions use ids.',
+  })
+  orderReference!: string;
+
   @ApiProperty()
   deliveryStatus!: string;
 

@@ -81,6 +81,12 @@ export class CustomerDeliveryResponseDto {
   })
   publicReference!: string;
 
+  @ApiProperty({
+    example: 'SG-000123',
+    description: 'Short human order reference. Display only; actions use ids.',
+  })
+  orderReference!: string;
+
   @ApiProperty({ example: 'SEARCHING_DRIVER' })
   status!: string;
 
@@ -199,6 +205,12 @@ export class MerchantDeliveryResponseDto {
 
   @ApiProperty()
   publicReference!: string;
+
+  @ApiProperty({
+    example: 'SG-000123',
+    description: 'Short human order reference. Display only; actions use ids.',
+  })
+  orderReference!: string;
 
   @ApiProperty({ example: 'SEARCHING_DRIVER' })
   status!: string;

@@ -16,6 +16,12 @@ export class AssignmentOfferResponseDto {
   @ApiProperty()
   orderPublicReference!: string;
 
+  @ApiProperty({
+    example: 'SG-000123',
+    description: 'Short human order reference. Display only; actions use ids.',
+  })
+  orderReference!: string;
+
   @ApiProperty({ example: 'OFFERED' })
   status!: string;
 
@@ -84,6 +90,12 @@ export class AcceptedAssignmentResponseDto {
 
   @ApiProperty()
   orderPublicReference!: string;
+
+  @ApiProperty({
+    example: 'SG-000123',
+    description: 'Short human order reference. Display only; actions use ids.',
+  })
+  orderReference!: string;
 
   @ApiProperty({ example: 'ACCEPTED' })
   status!: string;
