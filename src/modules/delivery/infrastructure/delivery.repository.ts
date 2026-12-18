@@ -32,6 +32,27 @@ function orm(client: OrmClient) {
   return client.orm.public;
 }
 
+export type DeliveryRow = {
+  id: string;
+  orderId: string;
+  status: string;
+  handoffProofRequired: boolean;
+};
+
+function toDeliveryRow(row: {
+  id: string;
+  orderId: string;
+  status: string;
+  handoffProofRequired: boolean;
+}): DeliveryRow {
+  return {
+    id: row.id,
+    orderId: row.orderId,
+    status: row.status,
+    handoffProofRequired: row.handoffProofRequired,
+  };
+}
+
 function parseCoordinate(value: unknown): number {
   if (typeof value === 'number') {
     return value;
@@ -216,6 +237,7 @@ export class DeliveryRepository {
       deliveredAt: null,
       createdAt: now,
       updatedAt: now,
+      handoffProofRequired: true,
     });
     await this.appendEvent(
       {
@@ -250,27 +272,22 @@ export class DeliveryRepository {
   async lockDelivery(
     deliveryId: string,
     client: OrmClient,
-  ): Promise<{ id: string; orderId: string; status: string } | null> {
+  ): Promise<DeliveryRow | null> {
     await orm(client).Delivery.where({ id: deliveryId }).update({
       updatedAt: pgNow(),
     });
     const row = await orm(client).Delivery.where({ id: deliveryId }).first();
-    if (!row) {
-      return null;
-    }
-    return { id: row.id, orderId: row.orderId, status: row.status };
+    return row ? toDeliveryRow(row) : null;
   }
 
   async findDeliveryById(
     deliveryId: string,
     client?: OrmClient,
-  ): Promise<{ id: string; orderId: string; status: string } | null> {
+  ): Promise<DeliveryRow | null> {
     const row = await orm(client ?? this.db())
       .Delivery.where({ id: deliveryId })
       .first();
-    return row
-      ? { id: row.id, orderId: row.orderId, status: row.status }
-      : null;
+    return row ? toDeliveryRow(row) : null;
   }
 
   async listReadyOrderIdsMissingDelivery(limit: number): Promise<string[]> {

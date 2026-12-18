@@ -48,11 +48,20 @@ describe('DriverDeliveryService', () => {
   let pickupHandoffs: {
     isAlreadyConfirmed: jest.Mock;
     verifyForConfirmPickup: jest.Mock;
+    issueOnArrival: jest.Mock;
   };
+  let deliveryProofs: {
+    verifyForCompleteDelivery: jest.Mock;
+    hasPendingProof: jest.Mock;
+    invalidateForDelivery: jest.Mock;
+    issueOnPickup: jest.Mock;
+  };
+  let handoffProofRequired: boolean;
   let service: DriverDeliveryService;
 
   beforeEach(() => {
     deliveryStatus = 'DRIVER_ASSIGNED';
+    handoffProofRequired = false;
     deliveries = {
       runInTransaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
         fn({}),
@@ -62,6 +71,7 @@ describe('DriverDeliveryService', () => {
           id: DELIVERY_ID,
           orderId: ORDER_ID,
           status: deliveryStatus,
+          handoffProofRequired,
         }),
       ),
       lockOrder: jest.fn().mockResolvedValue({
@@ -86,11 +96,14 @@ describe('DriverDeliveryService', () => {
       transitionIfStatus: jest.fn().mockResolvedValue(true),
       releaseAcceptedAssignment: jest.fn().mockResolvedValue(true),
       completeActiveOrder: jest.fn().mockResolvedValue(true),
-      findDeliveryById: jest.fn().mockResolvedValue({
-        id: DELIVERY_ID,
-        orderId: ORDER_ID,
-        status: 'DRIVER_ASSIGNED',
-      }),
+      findDeliveryById: jest.fn().mockImplementation(() =>
+        Promise.resolve({
+          id: DELIVERY_ID,
+          orderId: ORDER_ID,
+          status: 'DRIVER_ASSIGNED',
+          handoffProofRequired,
+        }),
+      ),
       findDeliveryDetail: jest.fn().mockResolvedValue({
         id: DELIVERY_ID,
         status: 'TO_PICKUP',
@@ -160,11 +173,13 @@ describe('DriverDeliveryService', () => {
     pickupHandoffs = {
       isAlreadyConfirmed: jest.fn().mockResolvedValue(false),
       verifyForConfirmPickup: jest.fn().mockResolvedValue('legacy'),
+      issueOnArrival: jest.fn().mockResolvedValue(undefined),
     };
-    const deliveryProofs = {
+    deliveryProofs = {
       verifyForCompleteDelivery: jest.fn().mockResolvedValue('legacy'),
       hasPendingProof: jest.fn().mockResolvedValue(false),
       invalidateForDelivery: jest.fn().mockResolvedValue(undefined),
+      issueOnPickup: jest.fn().mockResolvedValue(undefined),
     };
     service = new DriverDeliveryService(
       deliveries as never,
@@ -670,5 +685,99 @@ describe('DriverDeliveryService', () => {
     });
     await service.performAction(ACCOUNT, 'start-to-pickup');
     expect(deliveries.transitionIfStatus).toHaveBeenCalled();
+  });
+
+  describe('proof-required deliveries', () => {
+    beforeEach(() => {
+      handoffProofRequired = true;
+    });
+
+    it('issues the pickup code inside the arrive-pickup transaction', async () => {
+      deliveryStatus = 'TO_PICKUP';
+      const view = await service.performAction(ACCOUNT, 'arrive-pickup');
+      expect(pickupHandoffs.issueOnArrival).toHaveBeenCalledWith(
+        DELIVERY_ID,
+        {},
+      );
+      expect(view.handoffProofRequired).toBe(true);
+      expect(JSON.stringify(view)).not.toMatch(/pickupCode|deliveryCode/);
+    });
+
+    it('does not issue a pickup code on arrival for legacy deliveries', async () => {
+      handoffProofRequired = false;
+      deliveryStatus = 'TO_PICKUP';
+      await service.performAction(ACCOUNT, 'arrive-pickup');
+      expect(pickupHandoffs.issueOnArrival).not.toHaveBeenCalled();
+    });
+
+    it('issues the delivery code after a verified pickup', async () => {
+      pickupHandoffs.verifyForConfirmPickup.mockResolvedValue('verified');
+      await service.confirmPickup(ACCOUNT, {
+        pickupCode: '1234',
+        assignmentId: ASSIGNMENT_ID,
+        assignmentVersion: 1,
+      });
+      expect(deliveryProofs.issueOnPickup).toHaveBeenCalledWith(DELIVERY_ID);
+    });
+
+    it('keeps a committed pickup when delivery code issue fails', async () => {
+      pickupHandoffs.verifyForConfirmPickup.mockResolvedValue('verified');
+      deliveryProofs.issueOnPickup.mockRejectedValue(new Error('redis down'));
+      await expect(
+        service.confirmPickup(ACCOUNT, {
+          pickupCode: '1234',
+          assignmentId: ASSIGNMENT_ID,
+          assignmentVersion: 1,
+        }),
+      ).resolves.toBeDefined();
+    });
+
+    it('never runs the code-optional pickup transition', async () => {
+      deliveryStatus = 'AT_PICKUP';
+      await expect(service.confirmPickup(ACCOUNT)).rejects.toMatchObject({
+        code: 'PICKUP_HANDOFF_CODE_INVALID',
+      });
+      expect(deliveries.transitionIfStatus).not.toHaveBeenCalled();
+    });
+
+    it('never completes without a verified delivery code', async () => {
+      deliveryStatus = 'ARRIVED_CUSTOMER';
+      await expect(
+        service.performAction(ACCOUNT, 'complete-delivery'),
+      ).rejects.toMatchObject({ code: 'DELIVERY_PROOF_REQUIRED' });
+      expect(deliveries.transitionIfStatus).not.toHaveBeenCalled();
+      expect(remuneration.createForCompletedDelivery).not.toHaveBeenCalled();
+    });
+
+    it('completes once the delivery code is verified', async () => {
+      deliveryStatus = 'ARRIVED_CUSTOMER';
+      deliveryProofs.verifyForCompleteDelivery.mockResolvedValue('verified');
+      await service.performAction(ACCOUNT, 'complete-delivery', undefined, {
+        deliveryCode: '7391',
+        assignmentId: ASSIGNMENT_ID,
+        assignmentVersion: 1,
+      });
+      expect(deliveries.transitionIfStatus).toHaveBeenCalledWith(
+        expect.objectContaining({ toStatus: 'DELIVERED' }),
+        {},
+      );
+    });
+
+    it('tells the Driver a delivery code is required from pickup onward', async () => {
+      deliveries.findDeliveryDetail.mockResolvedValue({
+        id: DELIVERY_ID,
+        status: 'IN_TRANSIT',
+        orderStatus: 'ACTIVE',
+        fulfillmentStatus: 'READY',
+        pickedUpAt: '2026-12-18T10:00:00.000Z',
+        arrivedCustomerAt: null,
+        deliveredAt: null,
+        pickup: PICKUP,
+        dropoff: DROPOFF,
+      });
+      const view = await service.getCurrent(ACCOUNT);
+      expect(view?.deliveryProofRequired).toBe(true);
+      expect(view?.handoffProofRequired).toBe(true);
+    });
   });
 });

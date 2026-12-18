@@ -46,6 +46,12 @@ export class DriverCurrentDeliveryResponseDto {
   })
   deliveryProofRequired!: boolean;
 
+  @ApiProperty({
+    description:
+      'True when this delivery requires the Merchant pickup code and the Customer delivery code. False for legacy deliveries.',
+  })
+  handoffProofRequired!: boolean;
+
   @ApiPropertyOptional({ nullable: true, type: Number })
   pickupLatitude!: number | null;
 

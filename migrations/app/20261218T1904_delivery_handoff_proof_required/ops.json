@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.deliveries.handoff_proof_required",
+    "label": "Add column \"handoff_proof_required\" to \"deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "handoff_proof_required",
+        "table": "deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"handoff_proof_required\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "deliveries",
+          "handoff_proof_required"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"handoff_proof_required\"",
+        "sql": "ALTER TABLE \"public\".\"deliveries\" ADD COLUMN \"handoff_proof_required\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"handoff_proof_required\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "deliveries",
+          "handoff_proof_required"
+        ]
+      }
+    ]
+  }
+]

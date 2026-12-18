@@ -38,7 +38,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'ad9d49ee3773a999331a3428eb94009653db4f87ced5b41295385d4c28f2c3da'>;
+  StorageHashBase<'1f8be6bd9663d6698b3c797c5c3a3c30b1a5428a9f1a6f196097429250c6d5bc'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -439,6 +439,7 @@ export type FieldOutputTypes = {
       readonly deliveredAt: TimestamptzString<6> | null;
       readonly createdAt: TimestamptzString<6>;
       readonly updatedAt: TimestamptzString<6>;
+      readonly handoffProofRequired: CodecTypes['pg/bool@1']['output'];
     };
     readonly DeliveryEvent: {
       readonly id: CodecTypes['pg/uuid@1']['output'];
@@ -1379,6 +1380,7 @@ export type FieldInputTypes = {
       readonly deliveredAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly handoffProofRequired: CodecTypes['pg/bool@1']['input'];
     };
     readonly DeliveryEvent: {
       readonly id: CodecTypes['pg/uuid@1']['input'];
@@ -2304,6 +2306,7 @@ export type StorageColumnTypes = {
       readonly delivered_at: TimestamptzString<6> | null;
       readonly driver_search_started_at: TimestamptzString<6> | null;
       readonly estimated_arrival_at: TimestamptzString<6> | null;
+      readonly handoff_proof_required: CodecTypes['pg/bool@1']['output'];
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly order_id: CodecTypes['pg/uuid@1']['output'];
       readonly picked_up_at: TimestamptzString<6> | null;
@@ -3244,6 +3247,7 @@ export type StorageColumnInputTypes = {
       readonly delivered_at: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly driver_search_started_at: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly estimated_arrival_at: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly handoff_proof_required: CodecTypes['pg/bool@1']['input'];
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly order_id: CodecTypes['pg/uuid@1']['input'];
       readonly picked_up_at: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -5563,6 +5567,15 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 6 };
+                };
+                readonly handoff_proof_required: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
@@ -13779,6 +13792,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 6 };
                 };
               };
+              readonly handoffProofRequired: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
             };
             readonly relations: {
               readonly order: {
@@ -13807,6 +13824,7 @@ type ContractBase = Omit<
                 readonly deliveredAt: { readonly column: 'delivered_at' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly updatedAt: { readonly column: 'updated_at' };
+                readonly handoffProofRequired: { readonly column: 'handoff_proof_required' };
               };
             };
           };

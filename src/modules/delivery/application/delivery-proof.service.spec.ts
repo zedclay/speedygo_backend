@@ -96,6 +96,8 @@ describe('DeliveryProofService', () => {
       ),
       consumeConditional: jest.fn().mockResolvedValue(true),
       hasPendingProof: jest.fn().mockResolvedValue(false),
+      isConsumedForAssignment: jest.fn().mockResolvedValue(false),
+      hasLapsedCode: jest.fn().mockResolvedValue(false),
     };
     config = {
       get: jest.fn((key: string) =>
@@ -371,5 +373,119 @@ describe('DeliveryProofService', () => {
   it('hasPendingProof returns true when proof pending', async () => {
     proofs.hasPendingProof.mockResolvedValue(true);
     await expect(service.hasPendingProof(DELIVERY_ID)).resolves.toBe(true);
+  });
+
+  describe('proof-required deliveries', () => {
+    const verifyInput = {
+      deliveryId: DELIVERY_ID,
+      assignmentId: ASSIGNMENT_ID,
+      assignmentVersion: 1,
+    };
+
+    beforeEach(() => {
+      const required = {
+        id: DELIVERY_ID,
+        orderId: ORDER_ID,
+        status: 'ARRIVED_CUSTOMER',
+        handoffProofRequired: true,
+      };
+      deliveries.findDeliveryById.mockResolvedValue(required);
+      deliveries.lockDelivery.mockResolvedValue({
+        ...required,
+        status: 'PICKED_UP',
+      });
+    });
+
+    it('issues the code on pickup without returning it', async () => {
+      await expect(service.issueOnPickup(DELIVERY_ID)).resolves.toBeUndefined();
+      expect(proofs.issue).toHaveBeenCalledTimes(1);
+      expect(proofs.issue).toHaveBeenCalledWith(
+        expect.objectContaining({
+          deliveryId: DELIVERY_ID,
+          assignmentId: ASSIGNMENT_ID,
+          assignmentVersion: 1,
+        }),
+        expect.anything(),
+      );
+    });
+
+    it('keeps a code the Customer already opened for this assignment', async () => {
+      proofs.findPending.mockResolvedValue(proofRecord());
+      await service.issueOnPickup(DELIVERY_ID);
+      expect(proofs.issue).not.toHaveBeenCalled();
+      expect(proofs.invalidate).not.toHaveBeenCalled();
+    });
+
+    it('does not issue on pickup for legacy deliveries', async () => {
+      deliveries.lockDelivery.mockResolvedValue({
+        id: DELIVERY_ID,
+        orderId: ORDER_ID,
+        status: 'PICKED_UP',
+        handoffProofRequired: false,
+      });
+      await service.issueOnPickup(DELIVERY_ID);
+      expect(proofs.issue).not.toHaveBeenCalled();
+    });
+
+    it('blocks completion when no code exists: issues one and requires it', async () => {
+      await expect(
+        service.verifyForCompleteDelivery({
+          ...verifyInput,
+          body: {
+            deliveryCode: '7391',
+            assignmentId: ASSIGNMENT_ID,
+            assignmentVersion: 1,
+          },
+        }),
+      ).rejects.toMatchObject({
+        code: DELIVERY_PROOF_ERROR_CODES.DELIVERY_PROOF_REQUIRED,
+      });
+      expect(proofs.issue).toHaveBeenCalledTimes(1);
+      expect(proofs.consumeConditional).not.toHaveBeenCalled();
+      expect(proofs.incrementAttemptsAndMaybeLock).not.toHaveBeenCalled();
+    });
+
+    it('reports a lapsed code as expired instead of issuing a new one', async () => {
+      proofs.hasLapsedCode.mockResolvedValue(true);
+      await expect(
+        service.verifyForCompleteDelivery(verifyInput),
+      ).rejects.toMatchObject({
+        code: DELIVERY_PROOF_ERROR_CODES.DELIVERY_PROOF_EXPIRED,
+      });
+      expect(proofs.issue).not.toHaveBeenCalled();
+    });
+
+    it('accepts a retry after this assignment already consumed its code', async () => {
+      proofs.isConsumedForAssignment.mockResolvedValue(true);
+      await expect(
+        service.verifyForCompleteDelivery(verifyInput),
+      ).resolves.toBe('verified');
+      expect(proofs.issue).not.toHaveBeenCalled();
+    });
+
+    it('rejects completion before pickup with a Driver-known error', async () => {
+      deliveries.findDeliveryById.mockResolvedValue({
+        id: DELIVERY_ID,
+        orderId: ORDER_ID,
+        status: 'AT_PICKUP',
+        handoffProofRequired: true,
+      });
+      await expect(
+        service.verifyForCompleteDelivery(verifyInput),
+      ).rejects.toMatchObject({ code: 'DRIVER_DELIVERY_INVALID_STATE' });
+      expect(proofs.issue).not.toHaveBeenCalled();
+    });
+
+    it('keeps legacy deliveries code-optional when no code was issued', async () => {
+      deliveries.findDeliveryById.mockResolvedValue({
+        id: DELIVERY_ID,
+        orderId: ORDER_ID,
+        status: 'ARRIVED_CUSTOMER',
+        handoffProofRequired: false,
+      });
+      await expect(
+        service.verifyForCompleteDelivery(verifyInput),
+      ).resolves.toBe('legacy');
+    });
   });
 });

@@ -3022,6 +3022,13 @@
                   }
                 }
               },
+              "handoffProofRequired": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -3103,6 +3110,9 @@
                 },
                 "estimatedArrivalAt": {
                   "column": "estimated_arrival_at"
+                },
+                "handoffProofRequired": {
+                  "column": "handoff_proof_required"
                 },
                 "id": {
                   "column": "id"
@@ -14706,6 +14716,15 @@
                     "precision": 6
                   }
                 },
+                "handoff_proof_required": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "nativeType": "uuid",
@@ -23845,7 +23864,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ad9d49ee3773a999331a3428eb94009653db4f87ced5b41295385d4c28f2c3da"
+    "storageHash": "1f8be6bd9663d6698b3c797c5c3a3c30b1a5428a9f1a6f196097429250c6d5bc"
   },
   "capabilities": {
     "postgres": {
