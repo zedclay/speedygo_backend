@@ -182,6 +182,18 @@ export class DeliveryProofRepository {
   }
 
   /**
+   * True when a code was issued and never consumed or invalidated, but it is no
+   * longer pending (expired, or its Redis state lapsed after expiry).
+   */
+  async hasLapsedCode(deliveryId: string): Promise<boolean> {
+    const db = await this.findDbRow(deliveryId);
+    if (!db || !db.deliveryPinHash || db.verifiedAt !== null) {
+      return false;
+    }
+    return (await this.findPending(deliveryId)) === null;
+  }
+
+  /**
    * Issues a new pending proof.
    * Invalidates any existing DB row / Redis meta for the delivery first.
    */

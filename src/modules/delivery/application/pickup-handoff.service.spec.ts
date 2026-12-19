@@ -4,6 +4,7 @@ import {
   hashPickupHandoffCode,
   sealPickupHandoffCode,
   PICKUP_HANDOFF_STATUS_CONSUMED,
+  PICKUP_HANDOFF_STATUS_EXPIRED,
   PICKUP_HANDOFF_STATUS_LOCKED,
   PICKUP_HANDOFF_STATUS_PENDING,
 } from '../domain/pickup-handoff.types';
@@ -96,6 +97,7 @@ describe('PickupHandoffService', () => {
         handoff({ attemptCount: 1 }),
       ),
       consumeConditional: jest.fn().mockResolvedValue(true),
+      findLatestForAssignment: jest.fn().mockResolvedValue(null),
     };
     config = {
       get: jest.fn((key: string) =>
@@ -274,5 +276,129 @@ describe('PickupHandoffService', () => {
     await expect(
       service.isAlreadyConfirmed(DELIVERY_ID, ASSIGNMENT_ID, DRIVER_ID),
     ).resolves.toBe(true);
+  });
+
+  describe('proof-required deliveries', () => {
+    const verifyInput = {
+      deliveryId: DELIVERY_ID,
+      driverId: DRIVER_ID,
+      assignmentId: ASSIGNMENT_ID,
+      assignmentVersion: 1,
+    };
+
+    beforeEach(() => {
+      deliveries.findDeliveryById.mockResolvedValue({
+        id: DELIVERY_ID,
+        orderId: ORDER_ID,
+        status: 'AT_PICKUP',
+        handoffProofRequired: true,
+      });
+    });
+
+    it('issues a system code on arrival without returning it', async () => {
+      const result = await service.issueOnArrival(DELIVERY_ID, {} as never);
+      expect(result).toBeUndefined();
+      expect(pickupHandoffs.insert).toHaveBeenCalledTimes(1);
+      expect(pickupHandoffs.insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          deliveryId: DELIVERY_ID,
+          assignmentId: ASSIGNMENT_ID,
+          assignmentVersion: 1,
+          createdByAccountId: null,
+        }),
+        expect.anything(),
+      );
+    });
+
+    it('keeps the code already issued for the same assignment', async () => {
+      pickupHandoffs.findVerifiable.mockResolvedValue(handoff());
+      await service.issueOnArrival(DELIVERY_ID, {} as never);
+      expect(pickupHandoffs.insert).not.toHaveBeenCalled();
+      expect(pickupHandoffs.invalidatePending).not.toHaveBeenCalled();
+    });
+
+    it('replaces a code bound to a previous assignment on arrival', async () => {
+      pickupHandoffs.findVerifiable.mockResolvedValue(
+        handoff({ assignmentId: 'old-assignment' }),
+      );
+      await service.issueOnArrival(DELIVERY_ID, {} as never);
+      expect(pickupHandoffs.invalidatePending).toHaveBeenCalledWith(
+        DELIVERY_ID,
+        'ASSIGNMENT_CHANGED',
+        expect.anything(),
+      );
+      expect(pickupHandoffs.insert).toHaveBeenCalledTimes(1);
+    });
+
+    it('blocks pickup with no code issued: issues one, counts no attempt', async () => {
+      await expect(
+        service.verifyForConfirmPickup({
+          ...verifyInput,
+          body: {
+            pickupCode: '1234',
+            assignmentId: ASSIGNMENT_ID,
+            assignmentVersion: 1,
+          },
+        }),
+      ).rejects.toMatchObject({
+        code: PICKUP_HANDOFF_ERROR_CODES.PICKUP_HANDOFF_CODE_INVALID,
+      });
+      expect(pickupHandoffs.insert).toHaveBeenCalledTimes(1);
+      expect(
+        pickupHandoffs.incrementAttemptsAndMaybeLock,
+      ).not.toHaveBeenCalled();
+      expect(pickupHandoffs.consumeConditional).not.toHaveBeenCalled();
+      expect(deliveries.transitionIfStatus).not.toHaveBeenCalled();
+    });
+
+    it('blocks pickup without a body when no code exists yet', async () => {
+      await expect(
+        service.verifyForConfirmPickup(verifyInput),
+      ).rejects.toMatchObject({
+        code: PICKUP_HANDOFF_ERROR_CODES.PICKUP_HANDOFF_CODE_INVALID,
+      });
+      expect(deliveries.transitionIfStatus).not.toHaveBeenCalled();
+    });
+
+    it('reports an expired code instead of issuing a new one', async () => {
+      pickupHandoffs.findLatestForAssignment.mockResolvedValue(
+        handoff({ status: PICKUP_HANDOFF_STATUS_EXPIRED }),
+      );
+      await expect(
+        service.verifyForConfirmPickup(verifyInput),
+      ).rejects.toMatchObject({
+        code: PICKUP_HANDOFF_ERROR_CODES.PICKUP_HANDOFF_EXPIRED,
+      });
+      expect(pickupHandoffs.insert).not.toHaveBeenCalled();
+      expect(deliveries.transitionIfStatus).not.toHaveBeenCalled();
+    });
+
+    it('never falls back to legacy before arrival', async () => {
+      deliveries.findDeliveryById.mockResolvedValue({
+        id: DELIVERY_ID,
+        orderId: ORDER_ID,
+        status: 'TO_PICKUP',
+        handoffProofRequired: true,
+      });
+      await expect(
+        service.verifyForConfirmPickup(verifyInput),
+      ).rejects.toMatchObject({
+        code: PICKUP_HANDOFF_ERROR_CODES.PICKUP_HANDOFF_INVALID_STATE,
+      });
+      expect(pickupHandoffs.insert).not.toHaveBeenCalled();
+    });
+
+    it('keeps legacy deliveries code-optional when no code was issued', async () => {
+      deliveries.findDeliveryById.mockResolvedValue({
+        id: DELIVERY_ID,
+        orderId: ORDER_ID,
+        status: 'AT_PICKUP',
+        handoffProofRequired: false,
+      });
+      await expect(service.verifyForConfirmPickup(verifyInput)).resolves.toBe(
+        'legacy',
+      );
+      expect(pickupHandoffs.insert).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1246,6 +1246,10 @@ model Delivery {
   deliveredAt           TimestamptzString(6)? @map("delivered_at")
   createdAt             TimestamptzString(6)  @default(now()) @map("created_at")
   updatedAt             TimestamptzString(6)  @default(now()) @map("updated_at")
+  /// Pickup and delivery codes are mandatory for this delivery. Set true by the
+  /// backend on create; false = legacy (rows existing at rollout, or written by
+  /// a backend that predates the rule). Never changed after insert.
+  handoffProofRequired  Boolean               @default(false) @map("handoff_proof_required")
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
 

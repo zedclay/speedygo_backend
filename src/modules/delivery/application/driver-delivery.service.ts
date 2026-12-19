@@ -1,4 +1,4 @@
-import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { pgNow } from '../../../infrastructure/database/pg-values';
 import { DriverRepository } from '../../drivers/infrastructure/driver.repository';
@@ -51,6 +51,9 @@ import {
   transitionForAction,
   type DriverDeliveryAction,
 } from '../domain/driver-delivery.policy';
+import { pickupHandoffCodeInvalid } from '../domain/pickup-handoff.errors';
+import { deliveryProofRequired as deliveryProofRequiredError } from '../domain/delivery-proof.errors';
+import { isDeliveryProofEligibleStatus } from '../domain/delivery-proof.types';
 import type { ConfirmPickupBody } from '../domain/pickup-handoff.types';
 import type { CompleteDeliveryBody } from '../domain/delivery-proof.types';
 import { DeliveryRepository } from '../infrastructure/delivery.repository';
@@ -75,6 +78,8 @@ export type DriverCurrentDeliveryView = {
   deliveredAt: string | null;
   /** CU036: true when a pending Customer receipt PIN must be supplied. */
   deliveryProofRequired: boolean;
+  /** Pickup and delivery codes are mandatory for this delivery (false = legacy). */
+  handoffProofRequired: boolean;
   pickupLatitude: number | null;
   pickupLongitude: number | null;
   dropoffLatitude: number | null;
@@ -86,6 +91,8 @@ export type DriverCurrentDeliveryView = {
 
 @Injectable()
 export class DriverDeliveryService {
+  private readonly logger = new Logger(DriverDeliveryService.name);
+
   constructor(
     private readonly deliveries: DeliveryRepository,
     private readonly drivers: DriverRepository,
@@ -114,9 +121,10 @@ export class DriverDeliveryService {
     if (!detail) {
       return null;
     }
-    const deliveryProofRequired = await this.deliveryProofs.hasPendingProof(
-      context.deliveryId,
-    );
+    const deliveryProofRequired =
+      (context.handoffProofRequired &&
+        isDeliveryProofEligibleStatus(detail.status)) ||
+      (await this.deliveryProofs.hasPendingProof(context.deliveryId));
     const payment = await this.deliveries.findPayment(context.orderId);
     const expectedCodAmountMinor =
       payment?.method === ORDER_PAYMENT_METHOD_COD &&
@@ -137,6 +145,7 @@ export class DriverDeliveryService {
       arrivedCustomerAt: detail.arrivedCustomerAt,
       deliveredAt: detail.deliveredAt,
       deliveryProofRequired,
+      handoffProofRequired: context.handoffProofRequired,
       pickupLatitude: detail.pickup?.latitude ?? null,
       pickupLongitude: detail.pickup?.longitude ?? null,
       dropoffLatitude: detail.dropoff?.latitude ?? null,
@@ -190,7 +199,7 @@ export class DriverDeliveryService {
           context.driverId,
         );
       }
-      return this.deliveries.transitionIfStatus(
+      const transitioned = await this.deliveries.transitionIfStatus(
         {
           deliveryId: context.deliveryId,
           fromStatus: transition.from,
@@ -202,6 +211,14 @@ export class DriverDeliveryService {
         },
         tx,
       );
+      if (
+        transitioned &&
+        action === DRIVER_DELIVERY_ACTION_ARRIVE_PICKUP &&
+        locked.handoffProofRequired
+      ) {
+        await this.pickupHandoffs.issueOnArrival(context.deliveryId, tx);
+      }
+      return transitioned;
     });
     if (!moved) {
       throw driverDeliveryInvalidState();
@@ -228,6 +245,7 @@ export class DriverDeliveryService {
         context.driverId,
       )
     ) {
+      await this.issueDeliveryCodeAfterPickup(context.deliveryId);
       const current = await this.getCurrent(accountId);
       if (!current) {
         throw driverDeliveryNotFound();
@@ -242,6 +260,7 @@ export class DriverDeliveryService {
       body,
     });
     if (outcome === 'verified') {
+      await this.issueDeliveryCodeAfterPickup(context.deliveryId);
       const current = await this.getCurrent(accountId);
       if (!current) {
         throw driverDeliveryNotFound();
@@ -267,6 +286,9 @@ export class DriverDeliveryService {
       }
       if (locked.status !== transition.from) {
         throw driverDeliveryInvalidState();
+      }
+      if (locked.handoffProofRequired) {
+        throw pickupHandoffCodeInvalid();
       }
       return this.deliveries.transitionIfStatus(
         {
@@ -297,12 +319,13 @@ export class DriverDeliveryService {
       assignmentVersion: number;
       deliveryId: string;
       orderId: string;
+      handoffProofRequired: boolean;
     },
     transition: ReturnType<typeof transitionForAction>,
     completeBody?: CompleteDeliveryBody,
   ): Promise<DriverCurrentDeliveryView> {
     // CU036: verify delivery proof when pending; body-optional for legacy deliveries
-    await this.deliveryProofs.verifyForCompleteDelivery({
+    const proofOutcome = await this.deliveryProofs.verifyForCompleteDelivery({
       deliveryId: context.deliveryId,
       assignmentId: context.assignmentId,
       assignmentVersion: context.assignmentVersion,
@@ -327,6 +350,9 @@ export class DriverDeliveryService {
       }
       if (locked.status !== transition.from) {
         throw driverDeliveryInvalidState();
+      }
+      if (locked.handoffProofRequired && proofOutcome !== 'verified') {
+        throw deliveryProofRequiredError();
       }
       const order = await this.deliveries.lockOrder(context.orderId, tx);
       if (!order || order.status !== ORDER_STATUS_ACTIVE) {
@@ -456,6 +482,7 @@ export class DriverDeliveryService {
       arrivedCustomerAt: detail.arrivedCustomerAt,
       deliveredAt: detail.deliveredAt,
       deliveryProofRequired: false,
+      handoffProofRequired: context.handoffProofRequired,
       pickupLatitude: detail.pickup?.latitude ?? null,
       pickupLongitude: detail.pickup?.longitude ?? null,
       dropoffLatitude: detail.dropoff?.latitude ?? null,
@@ -530,6 +557,7 @@ export class DriverDeliveryService {
     deliveryId: string;
     orderId: string;
     assignmentStatus: string;
+    handoffProofRequired: boolean;
   } | null> {
     const profile = await this.drivers.findProfileByAccountId(accountId);
     if (!profile) {
@@ -561,7 +589,27 @@ export class DriverDeliveryService {
       deliveryId: delivery.id,
       orderId: delivery.orderId,
       assignmentStatus: accepted.status,
+      handoffProofRequired: delivery.handoffProofRequired,
     };
+  }
+
+  /**
+   * Pickup is already committed; a failure here must not be reported as a
+   * pickup failure. complete-delivery and the Customer code screen both issue
+   * the code if it is still missing.
+   */
+  private async issueDeliveryCodeAfterPickup(
+    deliveryId: string,
+  ): Promise<void> {
+    try {
+      await this.deliveryProofs.issueOnPickup(deliveryId);
+    } catch (error) {
+      this.logger.warn(
+        `Delivery code issue after pickup failed for delivery ${deliveryId}: ${
+          error instanceof Error ? error.name : 'unknown'
+        }`,
+      );
+    }
   }
 
   private async endRecipientPresence(

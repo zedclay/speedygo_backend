@@ -77,6 +77,19 @@ export class PickupHandoffRepository {
     return locked[0] ? this.toRecord(locked[0]) : null;
   }
 
+  async findLatestForAssignment(
+    deliveryId: string,
+    assignmentId: string,
+    client?: OrmClient,
+  ): Promise<PickupHandoffRecord | null> {
+    const rows = await orm(client ?? this.db())
+      .DeliveryPickupHandoff.where({ deliveryId, assignmentId })
+      .orderBy((row) => row.createdAt.desc())
+      .limit(1)
+      .all();
+    return rows[0] ? this.toRecord(rows[0]) : null;
+  }
+
   async findConsumedForAssignment(
     deliveryId: string,
     assignmentId: string,
